@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "439109246780",
+    "project_id": "catalyst-hopesoffinal",
+    "storage_bucket": "catalyst-hopesoffinal.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:439109246780:android:58f38f927b7a0f9b7e8839",
+        "android_client_info": {
+          "package_name": "com.hrps.catalyst"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAiIfioDFIBmKr5zQ_eu1QXM5A1rSYRo4g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
