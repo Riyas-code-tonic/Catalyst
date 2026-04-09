@@ -106,16 +106,16 @@ Catalyst is a full-stack application designed to help developers **discover hack
 
 Catalyst uses a **Synergy-Based Matching Algorithm** to form effective teams.
 
-### Factors Considered:
+### Factors Considered
 
 * Skill Complementarity (gap-based)
 * Time Compatibility
 * Commitment Alignment
 * Experience Level
 
-### Formula:
+### Formula
 
-```
+```text
 Final Score =
   (Skill × 0.5) +
   (Time × 0.2) +
@@ -265,12 +265,13 @@ Catalyst is built to solve this exact problem.
 
 * **Hiya Dharwani**
 * **Riya P**
-**Paarth Patil**
-**Shantanu Gaikwad**
+* **Paarth Patil**
+* **Shantanu Gaikwad**
 
 ---
 
 ## 🏁 Final Note
 
 Catalyst is not just a platform—it is a **smart collaboration engine** designed to maximize team efficiency and hackathon success.
+
 
