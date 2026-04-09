@@ -4,7 +4,7 @@ part 'app_user.freezed.dart';
 part 'app_user.g.dart';
 
 @freezed
-abstract class AppUser with _$AppUser {
+class AppUser with _$AppUser {
   const factory AppUser({
     required String uid,
     required String email,
@@ -12,6 +12,13 @@ abstract class AppUser with _$AppUser {
     String? photoUrl,
     @Default(false) bool isOnboarded,
     @Default(false) bool isAdmin,
+    String? bio,
+    String? college,
+    String? github,
+    String? gender,
+    String? experience,       // e.g. 'beginner', 'intermediate', 'expert'
+    String? availability,     // e.g. 'weekends', 'full-time', 'evenings'
+    String? commitment,       // e.g. 'low', 'medium', 'high'
     DateTime? createdAt,
   }) = _AppUser;
 

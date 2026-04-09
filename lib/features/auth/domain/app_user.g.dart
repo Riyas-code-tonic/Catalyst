@@ -13,6 +13,13 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   photoUrl: json['photoUrl'] as String?,
   isOnboarded: json['isOnboarded'] as bool? ?? false,
   isAdmin: json['isAdmin'] as bool? ?? false,
+  bio: json['bio'] as String?,
+  college: json['college'] as String?,
+  github: json['github'] as String?,
+  gender: json['gender'] as String?,
+  experience: json['experience'] as String?,
+  availability: json['availability'] as String?,
+  commitment: json['commitment'] as String?,
   createdAt: json['createdAt'] == null
       ? null
       : DateTime.parse(json['createdAt'] as String),
@@ -25,5 +32,12 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'photoUrl': instance.photoUrl,
   'isOnboarded': instance.isOnboarded,
   'isAdmin': instance.isAdmin,
+  'bio': instance.bio,
+  'college': instance.college,
+  'github': instance.github,
+  'gender': instance.gender,
+  'experience': instance.experience,
+  'availability': instance.availability,
+  'commitment': instance.commitment,
   'createdAt': instance.createdAt?.toIso8601String(),
 };

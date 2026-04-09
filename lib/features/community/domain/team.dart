@@ -1,0 +1,23 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'team.freezed.dart';
+part 'team.g.dart';
+
+@freezed
+class Team with _$Team {
+  const factory Team({
+    required String id,
+    required String name,
+    String? description,
+    required String joinCode,
+    required String leaderId,
+    String? hackathonId,
+    @Default('active') String status,   // 'active', 'completed', 'disbanded'
+    @Default([]) List<String> roleSlots, // e.g. ['frontend dev', 'designer']
+    @Default(5) int maxSize,
+    DateTime? createdAt,
+  }) = _Team;
+
+  factory Team.fromJson(Map<String, dynamic> json) =>
+      _$TeamFromJson(json);
+}
