@@ -264,7 +264,7 @@ Catalyst is built to solve this exact problem.
 ## 👩‍💻 Authors
 
 * **Hiya Dharwani**
-* **Riya P**
+* **Riya Pailwan**
 * **Paarth Patil**
 * **Shantanu Gaikwad**
 
