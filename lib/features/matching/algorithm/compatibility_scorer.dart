@@ -1,64 +1,55 @@
 class CompatibilityScorer {
   static const _timeMatrix = {
-    'Weekends only': {
-      'Weekends only': 1.0,
-      'Evenings': 0.4,
-      'Full-time': 0.7,
-      'Flexible': 0.9,
+    'morning': {
+      'morning': 1.0,
+      'day': 0.7,
+      'night': 0.4,
     },
-    'Evenings': {
-      'Weekends only': 0.4,
-      'Evenings': 1.0,
-      'Full-time': 0.6,
-      'Flexible': 0.9,
+    'day': {
+      'morning': 0.7,
+      'day': 1.0,
+      'night': 0.7,
     },
-    'Full-time': {
-      'Weekends only': 0.7,
-      'Evenings': 0.6,
-      'Full-time': 1.0,
-      'Flexible': 0.95,
-    },
-    'Flexible': {
-      'Weekends only': 0.9,
-      'Evenings': 0.9,
-      'Full-time': 0.95,
-      'Flexible': 1.0,
+    'night': {
+      'morning': 0.4,
+      'day': 0.7,
+      'night': 1.0,
     },
   };
 
   static const _commitmentMatrix = {
-    'Low': {
-      'Low': 1.0,
-      'Medium': 0.5,
-      'High': 0.2,
+    'low': {
+      'low': 1.0,
+      'moderate': 0.6,
+      'hardcore': 0.3,
     },
-    'Medium': {
-      'Low': 0.5,
-      'Medium': 1.0,
-      'High': 0.7,
+    'moderate': {
+      'low': 0.6,
+      'moderate': 1.0,
+      'hardcore': 0.8,
     },
-    'High': {
-      'Low': 0.2,
-      'Medium': 0.7,
-      'High': 1.0,
+    'hardcore': {
+      'low': 0.3,
+      'moderate': 0.8,
+      'hardcore': 1.0,
     },
   };
 
   static const _experienceMatrix = {
-    'Beginner': {
-      'Beginner': 0.8,
-      'Intermediate': 0.9,
-      'Expert': 0.6,
+    'beginner': {
+      'beginner': 1.0,
+      'intermediate': 0.7,
+      'advanced': 0.3,
     },
-    'Intermediate': {
-      'Beginner': 0.9,
-      'Intermediate': 1.0,
-      'Expert': 0.85,
+    'intermediate': {
+      'beginner': 0.7,
+      'intermediate': 1.0,
+      'advanced': 0.8,
     },
-    'Expert': {
-      'Beginner': 0.6,
-      'Intermediate': 0.85,
-      'Expert': 1.0,
+    'advanced': {
+      'beginner': 0.3,
+      'intermediate': 0.8,
+      'advanced': 1.0,
     },
   };
 

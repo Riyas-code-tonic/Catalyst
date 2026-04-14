@@ -133,6 +133,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'room/:roomId',
                     builder: (_, state) => GlobalChatScreen(
                       roomId: state.pathParameters['roomId']!,
+                      roomName: state.uri.queryParameters['name'],
                     ),
                   ),
                 ],

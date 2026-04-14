@@ -16,11 +16,14 @@ abstract class AppUser with _$AppUser {
     String? bio,
     String? college,
     String? github,
+    String? rolePrimary,      // e.g. 'Designer', 'Developer'
+    @Default([]) List<String> tags, // e.g. ['ML Enthusiast', 'Python']
     String? gender,
+    String? status,           // e.g. 'Active', 'Not Active'
     String? experience,       // e.g. 'beginner', 'intermediate', 'expert'
-    String? availability,     // e.g. 'weekends', 'full-time', 'evenings'
-    String? commitment,       // e.g. 'low', 'medium', 'high'
-    List<String>? activeQuests, // e.g. 'win a hackathon'
+    String? availability,     // e.g. 'morning', 'day', 'night'
+    String? commitment,       // e.g. 'low', 'moderate', 'hardcore'
+    @Default([]) List<String> activeQuests,
     @TimestampConverter() DateTime? createdAt,
   }) = _AppUser;
 

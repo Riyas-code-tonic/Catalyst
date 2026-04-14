@@ -44,10 +44,24 @@ class _CreateTaskSheetState extends ConsumerState<CreateTaskSheet> {
       createdAt: DateTime.now(),
     );
 
-    await ref.read(taskRepositoryProvider).createTask(task);
-
-    if (mounted) {
-      Navigator.pop(context);
+    try {
+      await ref.read(taskRepositoryProvider).createTask(task);
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Task created successfully!'), behavior: SnackBarBehavior.floating),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to create task: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 

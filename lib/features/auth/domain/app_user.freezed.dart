@@ -15,11 +15,13 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppUser {
 
- String get uid; String get email; String? get displayName; String? get photoUrl; bool get isOnboarded; bool get isAdmin; String? get bio; String? get college; String? get github; String? get gender; String? get experience;// e.g. 'beginner', 'intermediate', 'expert'
- String? get availability;// e.g. 'weekends', 'full-time', 'evenings'
- String? get commitment;// e.g. 'low', 'medium', 'high'
- List<String>? get activeQuests;// e.g. 'win a hackathon'
-@TimestampConverter() DateTime? get createdAt;
+ String get uid; String get email; String? get displayName; String? get photoUrl; bool get isOnboarded; bool get isAdmin; String? get bio; String? get college; String? get github; String? get rolePrimary;// e.g. 'Designer', 'Developer'
+ List<String> get tags;// e.g. ['ML Enthusiast', 'Python']
+ String? get gender; String? get status;// e.g. 'Active', 'Not Active'
+ String? get experience;// e.g. 'beginner', 'intermediate', 'expert'
+ String? get availability;// e.g. 'morning', 'day', 'night'
+ String? get commitment;// e.g. 'low', 'moderate', 'hardcore'
+ List<String> get activeQuests;@TimestampConverter() DateTime? get createdAt;
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,16 +34,16 @@ $AppUserCopyWith<AppUser> get copyWith => _$AppUserCopyWithImpl<AppUser>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.isOnboarded, isOnboarded) || other.isOnboarded == isOnboarded)&&(identical(other.isAdmin, isAdmin) || other.isAdmin == isAdmin)&&(identical(other.bio, bio) || other.bio == bio)&&(identical(other.college, college) || other.college == college)&&(identical(other.github, github) || other.github == github)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.experience, experience) || other.experience == experience)&&(identical(other.availability, availability) || other.availability == availability)&&(identical(other.commitment, commitment) || other.commitment == commitment)&&const DeepCollectionEquality().equals(other.activeQuests, activeQuests)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.isOnboarded, isOnboarded) || other.isOnboarded == isOnboarded)&&(identical(other.isAdmin, isAdmin) || other.isAdmin == isAdmin)&&(identical(other.bio, bio) || other.bio == bio)&&(identical(other.college, college) || other.college == college)&&(identical(other.github, github) || other.github == github)&&(identical(other.rolePrimary, rolePrimary) || other.rolePrimary == rolePrimary)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.status, status) || other.status == status)&&(identical(other.experience, experience) || other.experience == experience)&&(identical(other.availability, availability) || other.availability == availability)&&(identical(other.commitment, commitment) || other.commitment == commitment)&&const DeepCollectionEquality().equals(other.activeQuests, activeQuests)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,isOnboarded,isAdmin,bio,college,github,gender,experience,availability,commitment,const DeepCollectionEquality().hash(activeQuests),createdAt);
+int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,isOnboarded,isAdmin,bio,college,github,rolePrimary,const DeepCollectionEquality().hash(tags),gender,status,experience,availability,commitment,const DeepCollectionEquality().hash(activeQuests),createdAt);
 
 @override
 String toString() {
-  return 'AppUser(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, isOnboarded: $isOnboarded, isAdmin: $isAdmin, bio: $bio, college: $college, github: $github, gender: $gender, experience: $experience, availability: $availability, commitment: $commitment, activeQuests: $activeQuests, createdAt: $createdAt)';
+  return 'AppUser(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, isOnboarded: $isOnboarded, isAdmin: $isAdmin, bio: $bio, college: $college, github: $github, rolePrimary: $rolePrimary, tags: $tags, gender: $gender, status: $status, experience: $experience, availability: $availability, commitment: $commitment, activeQuests: $activeQuests, createdAt: $createdAt)';
 }
 
 
@@ -52,7 +54,7 @@ abstract mixin class $AppUserCopyWith<$Res>  {
   factory $AppUserCopyWith(AppUser value, $Res Function(AppUser) _then) = _$AppUserCopyWithImpl;
 @useResult
 $Res call({
- String uid, String email, String? displayName, String? photoUrl, bool isOnboarded, bool isAdmin, String? bio, String? college, String? github, String? gender, String? experience, String? availability, String? commitment, List<String>? activeQuests,@TimestampConverter() DateTime? createdAt
+ String uid, String email, String? displayName, String? photoUrl, bool isOnboarded, bool isAdmin, String? bio, String? college, String? github, String? rolePrimary, List<String> tags, String? gender, String? status, String? experience, String? availability, String? commitment, List<String> activeQuests,@TimestampConverter() DateTime? createdAt
 });
 
 
@@ -69,7 +71,7 @@ class _$AppUserCopyWithImpl<$Res>
 
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? email = null,Object? displayName = freezed,Object? photoUrl = freezed,Object? isOnboarded = null,Object? isAdmin = null,Object? bio = freezed,Object? college = freezed,Object? github = freezed,Object? gender = freezed,Object? experience = freezed,Object? availability = freezed,Object? commitment = freezed,Object? activeQuests = freezed,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? email = null,Object? displayName = freezed,Object? photoUrl = freezed,Object? isOnboarded = null,Object? isAdmin = null,Object? bio = freezed,Object? college = freezed,Object? github = freezed,Object? rolePrimary = freezed,Object? tags = null,Object? gender = freezed,Object? status = freezed,Object? experience = freezed,Object? availability = freezed,Object? commitment = freezed,Object? activeQuests = null,Object? createdAt = freezed,}) {
   return _then(_self.copyWith(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
@@ -80,12 +82,15 @@ as bool,isAdmin: null == isAdmin ? _self.isAdmin : isAdmin // ignore: cast_nulla
 as bool,bio: freezed == bio ? _self.bio : bio // ignore: cast_nullable_to_non_nullable
 as String?,college: freezed == college ? _self.college : college // ignore: cast_nullable_to_non_nullable
 as String?,github: freezed == github ? _self.github : github // ignore: cast_nullable_to_non_nullable
-as String?,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
+as String?,rolePrimary: freezed == rolePrimary ? _self.rolePrimary : rolePrimary // ignore: cast_nullable_to_non_nullable
+as String?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
+as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String?,experience: freezed == experience ? _self.experience : experience // ignore: cast_nullable_to_non_nullable
 as String?,availability: freezed == availability ? _self.availability : availability // ignore: cast_nullable_to_non_nullable
 as String?,commitment: freezed == commitment ? _self.commitment : commitment // ignore: cast_nullable_to_non_nullable
-as String?,activeQuests: freezed == activeQuests ? _self.activeQuests : activeQuests // ignore: cast_nullable_to_non_nullable
-as List<String>?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,activeQuests: null == activeQuests ? _self.activeQuests : activeQuests // ignore: cast_nullable_to_non_nullable
+as List<String>,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -171,10 +176,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  String email,  String? displayName,  String? photoUrl,  bool isOnboarded,  bool isAdmin,  String? bio,  String? college,  String? github,  String? gender,  String? experience,  String? availability,  String? commitment,  List<String>? activeQuests, @TimestampConverter()  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  String email,  String? displayName,  String? photoUrl,  bool isOnboarded,  bool isAdmin,  String? bio,  String? college,  String? github,  String? rolePrimary,  List<String> tags,  String? gender,  String? status,  String? experience,  String? availability,  String? commitment,  List<String> activeQuests, @TimestampConverter()  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppUser() when $default != null:
-return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isOnboarded,_that.isAdmin,_that.bio,_that.college,_that.github,_that.gender,_that.experience,_that.availability,_that.commitment,_that.activeQuests,_that.createdAt);case _:
+return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isOnboarded,_that.isAdmin,_that.bio,_that.college,_that.github,_that.rolePrimary,_that.tags,_that.gender,_that.status,_that.experience,_that.availability,_that.commitment,_that.activeQuests,_that.createdAt);case _:
   return orElse();
 
 }
@@ -192,10 +197,10 @@ return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isO
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  String email,  String? displayName,  String? photoUrl,  bool isOnboarded,  bool isAdmin,  String? bio,  String? college,  String? github,  String? gender,  String? experience,  String? availability,  String? commitment,  List<String>? activeQuests, @TimestampConverter()  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  String email,  String? displayName,  String? photoUrl,  bool isOnboarded,  bool isAdmin,  String? bio,  String? college,  String? github,  String? rolePrimary,  List<String> tags,  String? gender,  String? status,  String? experience,  String? availability,  String? commitment,  List<String> activeQuests, @TimestampConverter()  DateTime? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _AppUser():
-return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isOnboarded,_that.isAdmin,_that.bio,_that.college,_that.github,_that.gender,_that.experience,_that.availability,_that.commitment,_that.activeQuests,_that.createdAt);case _:
+return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isOnboarded,_that.isAdmin,_that.bio,_that.college,_that.github,_that.rolePrimary,_that.tags,_that.gender,_that.status,_that.experience,_that.availability,_that.commitment,_that.activeQuests,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +217,10 @@ return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isO
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  String email,  String? displayName,  String? photoUrl,  bool isOnboarded,  bool isAdmin,  String? bio,  String? college,  String? github,  String? gender,  String? experience,  String? availability,  String? commitment,  List<String>? activeQuests, @TimestampConverter()  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  String email,  String? displayName,  String? photoUrl,  bool isOnboarded,  bool isAdmin,  String? bio,  String? college,  String? github,  String? rolePrimary,  List<String> tags,  String? gender,  String? status,  String? experience,  String? availability,  String? commitment,  List<String> activeQuests, @TimestampConverter()  DateTime? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _AppUser() when $default != null:
-return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isOnboarded,_that.isAdmin,_that.bio,_that.college,_that.github,_that.gender,_that.experience,_that.availability,_that.commitment,_that.activeQuests,_that.createdAt);case _:
+return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isOnboarded,_that.isAdmin,_that.bio,_that.college,_that.github,_that.rolePrimary,_that.tags,_that.gender,_that.status,_that.experience,_that.availability,_that.commitment,_that.activeQuests,_that.createdAt);case _:
   return null;
 
 }
@@ -227,7 +232,7 @@ return $default(_that.uid,_that.email,_that.displayName,_that.photoUrl,_that.isO
 @JsonSerializable()
 
 class _AppUser implements AppUser {
-  const _AppUser({required this.uid, required this.email, this.displayName, this.photoUrl, this.isOnboarded = false, this.isAdmin = false, this.bio, this.college, this.github, this.gender, this.experience, this.availability, this.commitment, final  List<String>? activeQuests, @TimestampConverter() this.createdAt}): _activeQuests = activeQuests;
+  const _AppUser({required this.uid, required this.email, this.displayName, this.photoUrl, this.isOnboarded = false, this.isAdmin = false, this.bio, this.college, this.github, this.rolePrimary, final  List<String> tags = const [], this.gender, this.status, this.experience, this.availability, this.commitment, final  List<String> activeQuests = const [], @TimestampConverter() this.createdAt}): _tags = tags,_activeQuests = activeQuests;
   factory _AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
 
 @override final  String uid;
@@ -239,24 +244,34 @@ class _AppUser implements AppUser {
 @override final  String? bio;
 @override final  String? college;
 @override final  String? github;
+@override final  String? rolePrimary;
+// e.g. 'Designer', 'Developer'
+ final  List<String> _tags;
+// e.g. 'Designer', 'Developer'
+@override@JsonKey() List<String> get tags {
+  if (_tags is EqualUnmodifiableListView) return _tags;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tags);
+}
+
+// e.g. ['ML Enthusiast', 'Python']
 @override final  String? gender;
+@override final  String? status;
+// e.g. 'Active', 'Not Active'
 @override final  String? experience;
 // e.g. 'beginner', 'intermediate', 'expert'
 @override final  String? availability;
-// e.g. 'weekends', 'full-time', 'evenings'
+// e.g. 'morning', 'day', 'night'
 @override final  String? commitment;
-// e.g. 'low', 'medium', 'high'
- final  List<String>? _activeQuests;
-// e.g. 'low', 'medium', 'high'
-@override List<String>? get activeQuests {
-  final value = _activeQuests;
-  if (value == null) return null;
+// e.g. 'low', 'moderate', 'hardcore'
+ final  List<String> _activeQuests;
+// e.g. 'low', 'moderate', 'hardcore'
+@override@JsonKey() List<String> get activeQuests {
   if (_activeQuests is EqualUnmodifiableListView) return _activeQuests;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(value);
+  return EqualUnmodifiableListView(_activeQuests);
 }
 
-// e.g. 'win a hackathon'
 @override@TimestampConverter() final  DateTime? createdAt;
 
 /// Create a copy of AppUser
@@ -272,16 +287,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.isOnboarded, isOnboarded) || other.isOnboarded == isOnboarded)&&(identical(other.isAdmin, isAdmin) || other.isAdmin == isAdmin)&&(identical(other.bio, bio) || other.bio == bio)&&(identical(other.college, college) || other.college == college)&&(identical(other.github, github) || other.github == github)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.experience, experience) || other.experience == experience)&&(identical(other.availability, availability) || other.availability == availability)&&(identical(other.commitment, commitment) || other.commitment == commitment)&&const DeepCollectionEquality().equals(other._activeQuests, _activeQuests)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.isOnboarded, isOnboarded) || other.isOnboarded == isOnboarded)&&(identical(other.isAdmin, isAdmin) || other.isAdmin == isAdmin)&&(identical(other.bio, bio) || other.bio == bio)&&(identical(other.college, college) || other.college == college)&&(identical(other.github, github) || other.github == github)&&(identical(other.rolePrimary, rolePrimary) || other.rolePrimary == rolePrimary)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.gender, gender) || other.gender == gender)&&(identical(other.status, status) || other.status == status)&&(identical(other.experience, experience) || other.experience == experience)&&(identical(other.availability, availability) || other.availability == availability)&&(identical(other.commitment, commitment) || other.commitment == commitment)&&const DeepCollectionEquality().equals(other._activeQuests, _activeQuests)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,isOnboarded,isAdmin,bio,college,github,gender,experience,availability,commitment,const DeepCollectionEquality().hash(_activeQuests),createdAt);
+int get hashCode => Object.hash(runtimeType,uid,email,displayName,photoUrl,isOnboarded,isAdmin,bio,college,github,rolePrimary,const DeepCollectionEquality().hash(_tags),gender,status,experience,availability,commitment,const DeepCollectionEquality().hash(_activeQuests),createdAt);
 
 @override
 String toString() {
-  return 'AppUser(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, isOnboarded: $isOnboarded, isAdmin: $isAdmin, bio: $bio, college: $college, github: $github, gender: $gender, experience: $experience, availability: $availability, commitment: $commitment, activeQuests: $activeQuests, createdAt: $createdAt)';
+  return 'AppUser(uid: $uid, email: $email, displayName: $displayName, photoUrl: $photoUrl, isOnboarded: $isOnboarded, isAdmin: $isAdmin, bio: $bio, college: $college, github: $github, rolePrimary: $rolePrimary, tags: $tags, gender: $gender, status: $status, experience: $experience, availability: $availability, commitment: $commitment, activeQuests: $activeQuests, createdAt: $createdAt)';
 }
 
 
@@ -292,7 +307,7 @@ abstract mixin class _$AppUserCopyWith<$Res> implements $AppUserCopyWith<$Res> {
   factory _$AppUserCopyWith(_AppUser value, $Res Function(_AppUser) _then) = __$AppUserCopyWithImpl;
 @override @useResult
 $Res call({
- String uid, String email, String? displayName, String? photoUrl, bool isOnboarded, bool isAdmin, String? bio, String? college, String? github, String? gender, String? experience, String? availability, String? commitment, List<String>? activeQuests,@TimestampConverter() DateTime? createdAt
+ String uid, String email, String? displayName, String? photoUrl, bool isOnboarded, bool isAdmin, String? bio, String? college, String? github, String? rolePrimary, List<String> tags, String? gender, String? status, String? experience, String? availability, String? commitment, List<String> activeQuests,@TimestampConverter() DateTime? createdAt
 });
 
 
@@ -309,7 +324,7 @@ class __$AppUserCopyWithImpl<$Res>
 
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? email = null,Object? displayName = freezed,Object? photoUrl = freezed,Object? isOnboarded = null,Object? isAdmin = null,Object? bio = freezed,Object? college = freezed,Object? github = freezed,Object? gender = freezed,Object? experience = freezed,Object? availability = freezed,Object? commitment = freezed,Object? activeQuests = freezed,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? email = null,Object? displayName = freezed,Object? photoUrl = freezed,Object? isOnboarded = null,Object? isAdmin = null,Object? bio = freezed,Object? college = freezed,Object? github = freezed,Object? rolePrimary = freezed,Object? tags = null,Object? gender = freezed,Object? status = freezed,Object? experience = freezed,Object? availability = freezed,Object? commitment = freezed,Object? activeQuests = null,Object? createdAt = freezed,}) {
   return _then(_AppUser(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
@@ -320,12 +335,15 @@ as bool,isAdmin: null == isAdmin ? _self.isAdmin : isAdmin // ignore: cast_nulla
 as bool,bio: freezed == bio ? _self.bio : bio // ignore: cast_nullable_to_non_nullable
 as String?,college: freezed == college ? _self.college : college // ignore: cast_nullable_to_non_nullable
 as String?,github: freezed == github ? _self.github : github // ignore: cast_nullable_to_non_nullable
-as String?,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
+as String?,rolePrimary: freezed == rolePrimary ? _self.rolePrimary : rolePrimary // ignore: cast_nullable_to_non_nullable
+as String?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,gender: freezed == gender ? _self.gender : gender // ignore: cast_nullable_to_non_nullable
+as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String?,experience: freezed == experience ? _self.experience : experience // ignore: cast_nullable_to_non_nullable
 as String?,availability: freezed == availability ? _self.availability : availability // ignore: cast_nullable_to_non_nullable
 as String?,commitment: freezed == commitment ? _self.commitment : commitment // ignore: cast_nullable_to_non_nullable
-as String?,activeQuests: freezed == activeQuests ? _self._activeQuests : activeQuests // ignore: cast_nullable_to_non_nullable
-as List<String>?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,activeQuests: null == activeQuests ? _self._activeQuests : activeQuests // ignore: cast_nullable_to_non_nullable
+as List<String>,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }

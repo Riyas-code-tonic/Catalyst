@@ -17,6 +17,7 @@ class AuthRepository {
     if (kIsWeb) {
       // Web: use Firebase Auth popup flow directly
       final provider = GoogleAuthProvider();
+      provider.setCustomParameters({'prompt': 'select_account'});
       await _auth.signInWithPopup(provider);
       await _createUserDocIfAbsent(_auth.currentUser!);
     } else {
@@ -50,8 +51,34 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
-    if (!kIsWeb) await GoogleSignIn().signOut();
-    await _auth.signOut();
+    debugPrint('AuthRepository: Starting signOut sequence');
+    // 1. Sign out from Firebase first to trigger UI changes immediately
+    try {
+      await _auth.signOut();
+      debugPrint('AuthRepository: Firebase signOut successful');
+    } catch (e) {
+      debugPrint('AuthRepository: Firebase signOut failed: $e');
+    }
+    
+    // 2. Clear Google session in the background
+    try {
+      debugPrint('AuthRepository: Clearing Google session');
+      if (kIsWeb) {
+        await GoogleSignIn().signOut().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {
+            debugPrint('AuthRepository: Google signOut timed out (normal on some browsers)');
+            return null;
+          },
+        );
+      } else {
+        await GoogleSignIn().signOut();
+      }
+      debugPrint('AuthRepository: Google session cleared');
+    } catch (e) {
+      debugPrint('AuthRepository: Google sign-out error: $e');
+    }
+    debugPrint('AuthRepository: signOut sequence completed');
   }
 
   Future<void> _createUserDocIfAbsent(User user) async {

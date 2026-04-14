@@ -32,16 +32,42 @@ class _GlobalChatScreenState extends ConsumerState<GlobalChatScreen> {
     final text = _messageCtrl.text.trim();
     if (text.isEmpty) return;
 
-    final user = ref.read(authStateProvider).value;
-    if (user == null) return;
+    final user = ref.read(currentUserProvider).value;
+    if (user == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Wait for profile to load...')),
+        );
+      }
+      return;
+    }
+
+    final repo = ref.read(messageRepositoryProvider);
+    final roomId = widget.roomId;
+    final senderId = user.uid;
+    final senderName = user.displayName;
+    final senderPhotoUrl = user.photoUrl;
 
     _messageCtrl.clear();
 
-    await ref.read(messageRepositoryProvider).sendMessage(
-          teamId: widget.roomId, // we reuse teamId as roomId for simplicity
-          senderId: user.uid,
-          text: text,
+    try {
+      await repo.sendMessage(
+        chatId: roomId,
+        senderId: senderId,
+        senderName: senderName,
+        senderPhotoUrl: senderPhotoUrl,
+        text: text,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
+      }
+    }
   }
 
   @override
@@ -67,7 +93,28 @@ class _GlobalChatScreenState extends ConsumerState<GlobalChatScreen> {
           Expanded(
             child: messagesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Error: $e')),
+              error: (e, _) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline_rounded, color: Colors.red, size: 48),
+              const SizedBox(height: 16),
+              Text('Room unavailable', style: theme.textTheme.titleMedium),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text(
+                  e.toString(),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () => ref.invalidate(messagesStreamProvider(widget.roomId)),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
               data: (messages) {
                 if (messages.isEmpty) {
                   return Center(
@@ -86,7 +133,11 @@ class _GlobalChatScreenState extends ConsumerState<GlobalChatScreen> {
                 // Auto-scroll logic
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (_scrollCtrl.hasClients) {
-                    _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
+                    _scrollCtrl.animateTo(
+                      _scrollCtrl.position.maxScrollExtent,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                    );
                   }
                 });
 
@@ -98,9 +149,10 @@ class _GlobalChatScreenState extends ConsumerState<GlobalChatScreen> {
                     final msg = messages[index];
                     return ChatBubble(
                       text: msg.text,
-                      senderName: msg.senderId == 'system' ? 'System' : (msg.senderId == currentUid ? 'Me' : msg.senderId.substring(0, 5)),
+                      senderName: msg.senderId == 'system' ? 'System' : (msg.senderId == currentUid ? 'Me' : (msg.senderName ?? msg.senderId.substring(0, 5))),
                       isMe: msg.senderId == currentUid,
                       isSystem: msg.type == 'system',
+                      senderPhotoUrl: msg.senderPhotoUrl,
                       timestamp: msg.sentAt,
                     );
                   },

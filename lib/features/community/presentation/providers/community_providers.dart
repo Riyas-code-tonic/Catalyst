@@ -17,13 +17,18 @@ final userTeamsProvider = FutureProvider<List<Team>>((ref) async {
 });
 
 
+final userTeamsByUidProvider = FutureProvider.family<List<Team>, String>((ref, userId) {
+  return ref.read(teamRepositoryProvider).fetchUserTeams(userId);
+});
+
+
 final discoverTeamsProvider = FutureProvider<List<Team>>((ref) async {
   return ref.read(teamRepositoryProvider).fetchDiscoverableTeams();
 });
 
 
-final teamProvider = FutureProvider.family<Team?, String>((ref, teamId) {
-  return ref.read(teamRepositoryProvider).fetchTeam(teamId);
+final teamProvider = StreamProvider.family<Team?, String>((ref, teamId) {
+  return ref.read(teamRepositoryProvider).streamTeam(teamId);
 });
 
 
@@ -46,9 +51,12 @@ class CreateTeamNotifier extends AsyncNotifier<void> {
   Future<Team?> createTeam({
     required String name,
     String? description,
-    List<String> roleSlots = const [],
-    int maxSize = 5,
+    String? teamIdea,
     String? hackathonId,
+    Map<String, int> roleRequirements = const {},
+    String commitment = 'moderate',
+    String timePreference = 'day',
+    String experiencePreference = 'intermediate',
   }) async {
     final user = ref.read(authStateProvider).value;
     if (user == null) throw Exception('Not authenticated');
@@ -61,18 +69,19 @@ class CreateTeamNotifier extends AsyncNotifier<void> {
             name: name,
             leaderId: user.uid,
             description: description,
-            roleSlots: roleSlots,
-            maxSize: maxSize,
+            teamIdea: teamIdea,
             hackathonId: hackathonId,
+            roleRequirements: roleRequirements,
+            commitment: commitment,
+            timePreference: timePreference,
+            experiencePreference: experiencePreference,
           );
 
-   
       await ref.read(messageRepositoryProvider).sendSystemMessage(
             teamId: team!.id,
             text: '${user.displayName ?? 'Someone'} created the team',
           );
 
-     
       ref.invalidate(userTeamsProvider);
     });
 
@@ -83,7 +92,6 @@ class CreateTeamNotifier extends AsyncNotifier<void> {
 final createTeamNotifierProvider =
     AsyncNotifierProvider<CreateTeamNotifier, void>(CreateTeamNotifier.new);
 
-/// Join team by code action notifier.
 class JoinTeamNotifier extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}

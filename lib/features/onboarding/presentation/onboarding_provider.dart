@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -68,16 +69,17 @@ class OnboardingNotifier extends AsyncNotifier<void> {
     // 2. Write skills as separate docs in user_skills collection
     final batch = firestore.batch();
     for (final skill in form.skills) {
-      final docId = uuid.v4();
-      final ref =
-          firestore.collection(FirestorePaths.userSkills).doc(docId);
+      // Use deterministic ID to prevent duplicates (userId + skill name)
+      final docId = '${uid}_${skill.skill.toLowerCase().replaceAll(' ', '_')}';
+      final ref = firestore.collection(FirestorePaths.userSkills).doc(docId);
+      
       batch.set(ref, {
         'id': docId,
         'userId': uid,
         'skill': skill.skill,
         'category': skill.category,
-        'rating': skill.rating,
-      });
+        'rating': skill.rating * 2.0,
+      }, SetOptions(merge: true));
     }
     await batch.commit();
 

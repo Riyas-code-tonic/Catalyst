@@ -68,7 +68,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'catalyst',
+                'Catalyst',
                 style: TextStyle(
                   fontSize: 36,
                   fontWeight: FontWeight.bold,

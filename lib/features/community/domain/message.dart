@@ -10,6 +10,8 @@ abstract class Message with _$Message {
     required String id,
     required String teamId,
     required String senderId,
+    String? senderName,
+    String? senderPhotoUrl,
     required String text,
     @Default('text') String type,   // 'text', 'system', 'image'
     @TimestampConverter() DateTime? sentAt,

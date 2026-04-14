@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Message {
 
- String get id; String get teamId; String get senderId; String get text; String get type;// 'text', 'system', 'image'
+ String get id; String get teamId; String get senderId; String? get senderName; String? get senderPhotoUrl; String get text; String get type;// 'text', 'system', 'image'
 @TimestampConverter() DateTime? get sentAt;
 /// Create a copy of Message
 /// with the given fields replaced by the non-null parameter values.
@@ -29,16 +29,16 @@ $MessageCopyWith<Message> get copyWith => _$MessageCopyWithImpl<Message>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Message&&(identical(other.id, id) || other.id == id)&&(identical(other.teamId, teamId) || other.teamId == teamId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.text, text) || other.text == text)&&(identical(other.type, type) || other.type == type)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Message&&(identical(other.id, id) || other.id == id)&&(identical(other.teamId, teamId) || other.teamId == teamId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.senderName, senderName) || other.senderName == senderName)&&(identical(other.senderPhotoUrl, senderPhotoUrl) || other.senderPhotoUrl == senderPhotoUrl)&&(identical(other.text, text) || other.text == text)&&(identical(other.type, type) || other.type == type)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,teamId,senderId,text,type,sentAt);
+int get hashCode => Object.hash(runtimeType,id,teamId,senderId,senderName,senderPhotoUrl,text,type,sentAt);
 
 @override
 String toString() {
-  return 'Message(id: $id, teamId: $teamId, senderId: $senderId, text: $text, type: $type, sentAt: $sentAt)';
+  return 'Message(id: $id, teamId: $teamId, senderId: $senderId, senderName: $senderName, senderPhotoUrl: $senderPhotoUrl, text: $text, type: $type, sentAt: $sentAt)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $MessageCopyWith<$Res>  {
   factory $MessageCopyWith(Message value, $Res Function(Message) _then) = _$MessageCopyWithImpl;
 @useResult
 $Res call({
- String id, String teamId, String senderId, String text, String type,@TimestampConverter() DateTime? sentAt
+ String id, String teamId, String senderId, String? senderName, String? senderPhotoUrl, String text, String type,@TimestampConverter() DateTime? sentAt
 });
 
 
@@ -66,12 +66,14 @@ class _$MessageCopyWithImpl<$Res>
 
 /// Create a copy of Message
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? teamId = null,Object? senderId = null,Object? text = null,Object? type = null,Object? sentAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? teamId = null,Object? senderId = null,Object? senderName = freezed,Object? senderPhotoUrl = freezed,Object? text = null,Object? type = null,Object? sentAt = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,teamId: null == teamId ? _self.teamId : teamId // ignore: cast_nullable_to_non_nullable
 as String,senderId: null == senderId ? _self.senderId : senderId // ignore: cast_nullable_to_non_nullable
-as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,senderName: freezed == senderName ? _self.senderName : senderName // ignore: cast_nullable_to_non_nullable
+as String?,senderPhotoUrl: freezed == senderPhotoUrl ? _self.senderPhotoUrl : senderPhotoUrl // ignore: cast_nullable_to_non_nullable
+as String?,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,sentAt: freezed == sentAt ? _self.sentAt : sentAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
@@ -159,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String teamId,  String senderId,  String text,  String type, @TimestampConverter()  DateTime? sentAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String teamId,  String senderId,  String? senderName,  String? senderPhotoUrl,  String text,  String type, @TimestampConverter()  DateTime? sentAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Message() when $default != null:
-return $default(_that.id,_that.teamId,_that.senderId,_that.text,_that.type,_that.sentAt);case _:
+return $default(_that.id,_that.teamId,_that.senderId,_that.senderName,_that.senderPhotoUrl,_that.text,_that.type,_that.sentAt);case _:
   return orElse();
 
 }
@@ -180,10 +182,10 @@ return $default(_that.id,_that.teamId,_that.senderId,_that.text,_that.type,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String teamId,  String senderId,  String text,  String type, @TimestampConverter()  DateTime? sentAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String teamId,  String senderId,  String? senderName,  String? senderPhotoUrl,  String text,  String type, @TimestampConverter()  DateTime? sentAt)  $default,) {final _that = this;
 switch (_that) {
 case _Message():
-return $default(_that.id,_that.teamId,_that.senderId,_that.text,_that.type,_that.sentAt);case _:
+return $default(_that.id,_that.teamId,_that.senderId,_that.senderName,_that.senderPhotoUrl,_that.text,_that.type,_that.sentAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +202,10 @@ return $default(_that.id,_that.teamId,_that.senderId,_that.text,_that.type,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String teamId,  String senderId,  String text,  String type, @TimestampConverter()  DateTime? sentAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String teamId,  String senderId,  String? senderName,  String? senderPhotoUrl,  String text,  String type, @TimestampConverter()  DateTime? sentAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Message() when $default != null:
-return $default(_that.id,_that.teamId,_that.senderId,_that.text,_that.type,_that.sentAt);case _:
+return $default(_that.id,_that.teamId,_that.senderId,_that.senderName,_that.senderPhotoUrl,_that.text,_that.type,_that.sentAt);case _:
   return null;
 
 }
@@ -215,12 +217,14 @@ return $default(_that.id,_that.teamId,_that.senderId,_that.text,_that.type,_that
 @JsonSerializable()
 
 class _Message implements Message {
-  const _Message({required this.id, required this.teamId, required this.senderId, required this.text, this.type = 'text', @TimestampConverter() this.sentAt});
+  const _Message({required this.id, required this.teamId, required this.senderId, this.senderName, this.senderPhotoUrl, required this.text, this.type = 'text', @TimestampConverter() this.sentAt});
   factory _Message.fromJson(Map<String, dynamic> json) => _$MessageFromJson(json);
 
 @override final  String id;
 @override final  String teamId;
 @override final  String senderId;
+@override final  String? senderName;
+@override final  String? senderPhotoUrl;
 @override final  String text;
 @override@JsonKey() final  String type;
 // 'text', 'system', 'image'
@@ -239,16 +243,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Message&&(identical(other.id, id) || other.id == id)&&(identical(other.teamId, teamId) || other.teamId == teamId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.text, text) || other.text == text)&&(identical(other.type, type) || other.type == type)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Message&&(identical(other.id, id) || other.id == id)&&(identical(other.teamId, teamId) || other.teamId == teamId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.senderName, senderName) || other.senderName == senderName)&&(identical(other.senderPhotoUrl, senderPhotoUrl) || other.senderPhotoUrl == senderPhotoUrl)&&(identical(other.text, text) || other.text == text)&&(identical(other.type, type) || other.type == type)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,teamId,senderId,text,type,sentAt);
+int get hashCode => Object.hash(runtimeType,id,teamId,senderId,senderName,senderPhotoUrl,text,type,sentAt);
 
 @override
 String toString() {
-  return 'Message(id: $id, teamId: $teamId, senderId: $senderId, text: $text, type: $type, sentAt: $sentAt)';
+  return 'Message(id: $id, teamId: $teamId, senderId: $senderId, senderName: $senderName, senderPhotoUrl: $senderPhotoUrl, text: $text, type: $type, sentAt: $sentAt)';
 }
 
 
@@ -259,7 +263,7 @@ abstract mixin class _$MessageCopyWith<$Res> implements $MessageCopyWith<$Res> {
   factory _$MessageCopyWith(_Message value, $Res Function(_Message) _then) = __$MessageCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String teamId, String senderId, String text, String type,@TimestampConverter() DateTime? sentAt
+ String id, String teamId, String senderId, String? senderName, String? senderPhotoUrl, String text, String type,@TimestampConverter() DateTime? sentAt
 });
 
 
@@ -276,12 +280,14 @@ class __$MessageCopyWithImpl<$Res>
 
 /// Create a copy of Message
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? teamId = null,Object? senderId = null,Object? text = null,Object? type = null,Object? sentAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? teamId = null,Object? senderId = null,Object? senderName = freezed,Object? senderPhotoUrl = freezed,Object? text = null,Object? type = null,Object? sentAt = freezed,}) {
   return _then(_Message(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,teamId: null == teamId ? _self.teamId : teamId // ignore: cast_nullable_to_non_nullable
 as String,senderId: null == senderId ? _self.senderId : senderId // ignore: cast_nullable_to_non_nullable
-as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,senderName: freezed == senderName ? _self.senderName : senderName // ignore: cast_nullable_to_non_nullable
+as String?,senderPhotoUrl: freezed == senderPhotoUrl ? _self.senderPhotoUrl : senderPhotoUrl // ignore: cast_nullable_to_non_nullable
+as String?,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,sentAt: freezed == sentAt ? _self.sentAt : sentAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,

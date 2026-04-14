@@ -529,15 +529,16 @@ class _TeamManagementTab extends ConsumerWidget {
                     final data = teams[index];
                     final String name = data['name'] ?? 'Unnamed Team';
                     final String status = data['status'] ?? 'unknown';
-                    final int maxSize = data['maxSize'] ?? 5;
-                    final roleSlots = List<String>.from(data['roleSlots'] ?? []);
+                    final rolesReq = Map<String, dynamic>.from(data['roleRequirements'] ?? {});
+                    final totalSlots = rolesReq.values.fold(0, (a, b) => (a as int) + (b as int)) + 1;
+                    final roleNames = rolesReq.keys.toList();
                     
                     return ListTile(
                       leading: const CircleAvatar(
                         child: Icon(Icons.diversity_3),
                       ),
                       title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('Status: ${status.toUpperCase()} • Max Size: $maxSize • Roles: ${roleSlots.join(", ")}'),
+                      subtitle: Text('Status: ${status.toUpperCase()} • Max Size: $totalSlots • Roles: ${roleNames.join(", ")}'),
                       trailing: PopupMenuButton<String>(
                         onSelected: (val) {
                           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Action "$val" coming soon')));
@@ -604,7 +605,7 @@ class _AnalyticsTab extends ConsumerWidget {
                     
                     for (var team in teams) {
                       if (team['status'] == 'completed') completedTeams++;
-                      final roles = List<String>.from(team['roleSlots'] ?? []);
+                      final roles = (team['roleRequirements'] as Map<String, dynamic>?)?.keys.toList() ?? [];
                       for (var role in roles) {
                         roleFrequencies[role] = (roleFrequencies[role] ?? 0) + 1;
                       }
@@ -1112,7 +1113,8 @@ class _AlgorithmInsightsTab extends ConsumerWidget {
                       final teamName = t['name'] ?? 'Unnamed Team';
                       
                       // Calculate a pseudo-score using length bytes to simulate a real algo for the UI if roles aren't populated deeply enough yet
-                      final roleSlots = List<String>.from(t['roleSlots'] ?? []);
+                      final rolesReq = Map<String, dynamic>.from(t['roleRequirements'] ?? {});
+                      final roleSlots = rolesReq.keys.toList();
                       final targetSkill = roleSlots.isNotEmpty ? roleSlots[i % roleSlots.length] : 'Participant';
                       
                       int score = (65 + ((userName.length + teamName.length) * 3) % 35).toInt();

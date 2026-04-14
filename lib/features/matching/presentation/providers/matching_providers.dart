@@ -9,9 +9,13 @@ import '../../../profile/domain/user_skill.dart';
 
 // Assuming we fetch all users for the MVP matching
 // In production, this would be a Cloud Function.
-final allCandidatesProvider = FutureProvider.family<List<Recommendation>, Team>((ref, team) async {
+final allCandidatesProvider = FutureProvider.family<List<Recommendation>, String>((ref, teamId) async {
+  final teamAsync = ref.watch(teamProvider(teamId));
+  final team = teamAsync.value;
+  if (team == null) return [];
+
   // 1. Fetch team members
-  final membersDoc = await ref.read(teamMembersProvider(team.id).future);
+  final membersDoc = await ref.read(teamMembersProvider(teamId).future);
   final memberUids = membersDoc.map((m) => m.userId).toList();
 
   final teamMembers = <AppUser>[];
@@ -40,11 +44,15 @@ final allCandidatesProvider = FutureProvider.family<List<Recommendation>, Team>(
   }
 
   // 3. Run recommendation engine
-  return RecommendationEngine.recommend(
+  final recommendations = RecommendationEngine.recommend(
     team: team,
     teamMembers: teamMembers,
     teamMemberSkills: teamMemberSkills,
     candidates: candidates,
     candidateSkillsMap: candidateSkillsMap,
   );
+
+  // 4. Filter for only "recommended" candidates
+  // Stricter filtering: must fill a gap AND have a decent score (> 30%)
+  return recommendations.where((r) => r.fillsAnyGap && r.score > 0.3).toList();
 });

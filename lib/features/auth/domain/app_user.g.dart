@@ -16,13 +16,20 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   bio: json['bio'] as String?,
   college: json['college'] as String?,
   github: json['github'] as String?,
+  rolePrimary: json['rolePrimary'] as String?,
+  tags:
+      (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
   gender: json['gender'] as String?,
+  status: json['status'] as String?,
   experience: json['experience'] as String?,
   availability: json['availability'] as String?,
   commitment: json['commitment'] as String?,
-  activeQuests: (json['activeQuests'] as List<dynamic>?)
-      ?.map((e) => e as String)
-      .toList(),
+  activeQuests:
+      (json['activeQuests'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
   createdAt: const TimestampConverter().fromJson(json['createdAt']),
 );
 
@@ -36,7 +43,10 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'bio': instance.bio,
   'college': instance.college,
   'github': instance.github,
+  'rolePrimary': instance.rolePrimary,
+  'tags': instance.tags,
   'gender': instance.gender,
+  'status': instance.status,
   'experience': instance.experience,
   'availability': instance.availability,
   'commitment': instance.commitment,

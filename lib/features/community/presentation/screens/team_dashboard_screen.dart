@@ -2,23 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_gradients.dart';
-import '../../../../core/providers/firebase_providers.dart';
-import '../../data/message_repository.dart';
-import '../../data/team_repository.dart';
-import '../../domain/team.dart';
-import '../../domain/team_member.dart';
-import '../providers/community_providers.dart';
-import '../widgets/chat_bubble.dart';
+import 'package:catalyst/core/constants/app_colors.dart';
+import 'package:catalyst/core/constants/app_gradients.dart';
+import 'package:catalyst/core/providers/firebase_providers.dart';
+import 'package:catalyst/features/community/data/message_repository.dart';
+import 'package:catalyst/features/community/data/team_repository.dart';
+import 'package:catalyst/features/community/domain/team.dart';
+import 'package:catalyst/features/community/domain/team_member.dart';
+import 'package:catalyst/features/community/presentation/providers/community_providers.dart';
+import 'package:catalyst/features/community/presentation/widgets/chat_bubble.dart';
+import 'package:catalyst/features/profile/data/profile_repository.dart';
+import 'package:catalyst/features/auth/domain/app_user.dart';
 
-import '../../../tasks/data/task_repository.dart';
-import '../../../tasks/domain/task.dart';
-import '../../../tasks/presentation/providers/task_providers.dart';
-import '../../../tasks/presentation/widgets/create_task_sheet.dart';
+import 'package:catalyst/features/tasks/data/task_repository.dart';
+import 'package:catalyst/features/tasks/domain/task.dart';
+import 'package:catalyst/features/tasks/presentation/providers/task_providers.dart';
+import 'package:catalyst/features/tasks/presentation/widgets/create_task_sheet.dart';
 
-import '../../../matching/presentation/screens/teammate_search_screen.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
+import 'package:catalyst/features/matching/presentation/providers/matching_providers.dart';
+import 'package:catalyst/features/matching/algorithm/recommendation_engine.dart';
+import 'package:catalyst/features/matching/presentation/screens/teammate_search_screen.dart';
+import 'package:catalyst/features/auth/presentation/providers/auth_provider.dart';
+import 'package:catalyst/features/notifications/data/notification_repository.dart';
+import 'package:catalyst/features/community/presentation/screens/edit_team_screen.dart';
+import 'package:catalyst/features/community/presentation/screens/direct_chat_screen.dart';
 
 class TeamDashboardScreen extends ConsumerWidget {
   const TeamDashboardScreen({super.key, required this.teamId});
@@ -61,8 +68,11 @@ class _TeamDashboard extends ConsumerWidget {
     final currentUser = ref.watch(authStateProvider).value;
     final isLeader = currentUser?.uid == team.leaderId;
 
+    const tabCount = 3;
+
     return DefaultTabController(
-      length: 3,
+      length: tabCount,
+      initialIndex: 0,
       child: Scaffold(
         appBar: AppBar(
           title: Text(team.name),
@@ -88,12 +98,6 @@ class _TeamDashboard extends ConsumerWidget {
               icon: const Icon(Icons.copy_rounded),
               tooltip: 'Copy join code',
             ),
-            if (isLeader)
-              IconButton(
-                onPressed: () => _showEditSheet(context, ref),
-                icon: const Icon(Icons.edit_rounded),
-                tooltip: 'Edit team',
-              ),
           ],
           bottom: TabBar(
             labelColor: isDark ? AppColors.accentDark : AppColors.accent,
@@ -101,84 +105,18 @@ class _TeamDashboard extends ConsumerWidget {
                 isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
             indicatorColor: isDark ? AppColors.accentDark : AppColors.accent,
             indicatorWeight: 3,
-            tabs: const [
-              Tab(icon: Icon(Icons.people_rounded), text: 'Members'),
-              Tab(icon: Icon(Icons.chat_rounded), text: 'Chat'),
-              Tab(icon: Icon(Icons.timeline_rounded), text: 'Timeline'),
+            tabs: [
+              const Tab(icon: Icon(Icons.dashboard_outlined), text: 'Dashboard'),
+              const Tab(icon: Icon(Icons.chat_rounded), text: 'Chat'),
+              const Tab(icon: Icon(Icons.timeline_rounded), text: 'Board'),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _MembersTab(team: team, isDark: isDark),
+            _DashboardTab(team: team, isDark: isDark),
             _ChatTab(teamId: team.id, isDark: isDark),
-            _TimelineTab(isDark: isDark, theme: theme, teamId: team.id),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showEditSheet(BuildContext context, WidgetRef ref) {
-    final nameCtrl = TextEditingController(text: team.name);
-    final descCtrl = TextEditingController(text: team.description ?? '');
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40, height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade400,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text('Edit Team', style: Theme.of(ctx).textTheme.headlineSmall),
-            const SizedBox(height: 16),
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Team Name',
-                prefixIcon: Icon(Icons.group_rounded),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: descCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                prefixIcon: Icon(Icons.description_rounded),
-              ),
-              maxLines: 3,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () async {
-                await ref.read(teamRepositoryProvider).updateTeam(
-                      teamId: team.id,
-                      name: nameCtrl.text.trim(),
-                      description: descCtrl.text.trim(),
-                    );
-                ref.invalidate(teamProvider(team.id));
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save Changes'),
-            ),
+            _TimelineTab(isDark: isDark, theme: theme, teamId: team.id, isLeader: isLeader),
           ],
         ),
       ),
@@ -186,12 +124,261 @@ class _TeamDashboard extends ConsumerWidget {
   }
 }
 
-// ── Members Tab ───────────────────────────────────────────────────
+// ── Dashboard Tab ──────────────────────────────────────────────────
 
-class _MembersTab extends ConsumerWidget {
-  const _MembersTab({required this.team, required this.isDark});
+class _DashboardTab extends ConsumerWidget {
+  const _DashboardTab({required this.team, required this.isDark});
   final Team team;
   final bool isDark;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final currentUid = ref.watch(authStateProvider).value?.uid;
+    final isLeader = currentUid == team.leaderId;
+
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(teamProvider(team.id).future),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // 1. Team Overview (Snapshot)
+          _TeamOverviewSection(team: team, isDark: isDark, theme: theme),
+          const SizedBox(height: 20),
+
+          // 2. Progress & Tasks (Visual Status)
+          _TasksProgressSection(team: team, isDark: isDark, theme: theme),
+          const SizedBox(height: 24),
+
+          // 3. Members Section (Management)
+          _SectionHeader(title: 'Team Members', icon: Icons.group_rounded),
+          const SizedBox(height: 12),
+          _MembersSection(team: team, isDark: isDark, isLeader: isLeader),
+          const SizedBox(height: 24),
+
+          // 4. Team Requirements & Skills Coverage
+          _SectionHeader(title: 'Role Requirements', icon: Icons.psychology_rounded),
+          const SizedBox(height: 12),
+          _RequirementsSection(team: team, isDark: isDark, theme: theme),
+          if (!isLeader) ...[
+            const SizedBox(height: 32),
+            _LeaveTeamButton(team: team),
+          ],
+          const SizedBox(height: 24),
+
+          // 5. Recommended Members (Algorithm integration)
+          if (isLeader) ...[
+            _SectionHeader(
+              title: 'Recommended for your Team',
+              icon: Icons.recommend_rounded,
+              action: TextButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (c) => TeammateSearchScreen(team: team)),
+                ),
+                child: const Text('View All'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _RecommendedSection(team: team, isDark: isDark, theme: theme),
+            const SizedBox(height: 24),
+          ],
+
+          // 6. Settings (Leader Only)
+          if (isLeader) ...[
+            _SectionHeader(title: 'Team Management', icon: Icons.settings_rounded),
+            const SizedBox(height: 12),
+            _SettingsSection(team: team, isDark: isDark, theme: theme),
+          ],
+
+          const SizedBox(height: 100),
+        ],
+      ),
+    );
+  }
+}
+
+// ── 1. Team Overview Card ──────────────────────────────────────────
+
+class _TeamOverviewSection extends StatelessWidget {
+  const _TeamOverviewSection({required this.team, required this.isDark, required this.theme});
+  final Team team;
+  final bool isDark;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final memberCount = team.currentComposition.values.fold(0, (a, b) => a + b) + 1;
+    final totalSlots = team.roleRequirements.values.fold(0, (a, b) => a + b) + 1;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: isDark ? AppGradients.darkCard : AppGradients.primary,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10, offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'ACTIVE',
+                  style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '$memberCount/$totalSlots Members',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            team.name,
+            style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          if (team.description != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              team.description!,
+              style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70),
+            ),
+          ],
+          const SizedBox(height: 16),
+          _InfoChip(icon: Icons.vpn_key_rounded, label: 'Code: ${team.joinCode}'),
+        ],
+      ),
+    );
+  }
+}
+
+// ── 2. Progress Section ────────────────────────────────────────────
+
+class _TasksProgressSection extends ConsumerWidget {
+  const _TasksProgressSection({required this.team, required this.isDark, required this.theme});
+  final Team team;
+  final bool isDark;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tasksAsync = ref.watch(tasksStreamProvider(team.id));
+
+    return tasksAsync.when(
+      data: (tasks) {
+        final total = tasks.length;
+        final completed = tasks.where((t) => t.status == 'completed').length;
+        final progress = total == 0 ? 0.0 : completed / total;
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkCard : AppColors.lightCard,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: isDark ? AppColors.darkDivider : AppColors.lightDivider),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Progress', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                  Text('${(progress * 100).round()}%', style: theme.textTheme.titleMedium?.copyWith(color: AppColors.accent)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  backgroundColor: isDark ? Colors.white10 : Colors.black12,
+                  valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _TaskStat(label: 'Total', count: total, color: Colors.blue),
+                  const SizedBox(width: 16),
+                  _TaskStat(label: 'Done', count: completed, color: Colors.green),
+                  const SizedBox(width: 16),
+                  _TaskStat(label: 'Planned', count: total - completed, color: Colors.orange),
+                ],
+              ),
+              if (tasks.isNotEmpty) ...[
+                const Divider(height: 24),
+                ...tasks.take(2).map((t) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: Icon(
+                        t.status == 'completed' ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                        color: t.status == 'completed' ? Colors.green : Colors.grey,
+                        size: 20,
+                      ),
+                      title: Text(t.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                      subtitle: Text(
+                        t.assignedTo.isEmpty ? 'Unassigned' : t.assignedTo.join(', '),
+                        style: const TextStyle(fontSize: 11),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    )),
+                TextButton(
+                  onPressed: () => DefaultTabController.of(context).animateTo(2),
+                  child: const Text('View All Tasks', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+      loading: () => const SizedBox(height: 100),
+      error: (_, __) => const SizedBox(),
+    );
+  }
+}
+
+class _TaskStat extends StatelessWidget {
+  const _TaskStat({required this.label, required this.count, required this.color});
+  final String label;
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text('$count $label', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+      ],
+    );
+  }
+}
+
+// ── 3. Members List Section ───────────────────────────────────────
+
+class _MembersSection extends ConsumerWidget {
+  const _MembersSection({required this.team, required this.isDark, required this.isLeader});
+  final Team team;
+  final bool isDark;
+  final bool isLeader;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -199,229 +386,399 @@ class _MembersTab extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return membersAsync.when(
+      data: (members) => Column(
+        children: members.map((m) => _MemberRow(
+          member: m, 
+          team: team, 
+          isDark: isDark, 
+          isCurrentUserLeader: isLeader,
+          theme: theme,
+        )).toList(),
+      ),
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
-      data: (members) {
-        if (members.isEmpty) {
-          return const Center(child: Text('No members'));
-        }
-
-        return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: members.length + 1, // +1 for team info header
-          separatorBuilder: (context, index) => const SizedBox(height: 8),
-          itemBuilder: (ctx, index) {
-            final currentUid = ref.watch(authStateProvider).value?.uid;
-            final isCurrentUserLeader = currentUid == team.leaderId;
-
-            if (index == 0) {
-              // Team info header
-              return _TeamInfoHeader(
-                team: team,
-                memberCount: members.length,
-                isDark: isDark,
-                theme: theme,
-                isLeader: isCurrentUserLeader,
-              );
-            }
-
-            final member = members[index - 1];
-            final isLeader = member.userId == team.leaderId;
-
-            return _ResolvedMemberTile(
-              member: member,
-              isLeader: isLeader,
-              isDark: isDark,
-              theme: theme,
-            );
-          },
-        );
-      },
+      error: (_, __) => const SizedBox(),
     );
   }
 }
 
-class _ResolvedMemberTile extends ConsumerWidget {
-  const _ResolvedMemberTile({
-    required this.member,
-    required this.isLeader,
-    required this.isDark,
+class _MemberRow extends ConsumerWidget {
+  const _MemberRow({
+    required this.member, 
+    required this.team, 
+    required this.isDark, 
+    required this.isCurrentUserLeader,
     required this.theme,
   });
-
   final TeamMember member;
-  final bool isLeader;
+  final Team team;
+  final bool isDark;
+  final bool isCurrentUserLeader;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(profileProvider(member.userId));
+    final isLeader = member.userId == team.leaderId;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurface : AppColors.lightBg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            userAsync.maybeWhen(
+              data: (u) => CircleAvatar(
+                backgroundImage: u?.photoUrl != null ? NetworkImage(u!.photoUrl!) : null,
+                child: u?.photoUrl == null ? const Icon(Icons.person) : null,
+              ),
+              orElse: () => const CircleAvatar(child: CircularProgressIndicator()),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  userAsync.maybeWhen(
+                    data: (u) => Text(u?.displayName ?? 'Anonymous', style: theme.textTheme.titleSmall),
+                    orElse: () => const Text('Loading...'),
+                  ),
+                  Text(isLeader ? 'Leader' : member.role, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            if (isLeader)
+              const Icon(Icons.verified_user_rounded, color: AppColors.accent, size: 20),
+            if (member.userId != ref.watch(authStateProvider).value?.uid)
+              IconButton(
+                onPressed: () async {
+                  final currentUid = ref.read(authStateProvider).value?.uid;
+                  if (currentUid != null) {
+                    final roomId = ref.read(messageRepositoryProvider).getDMRoomId(currentUid, member.userId);
+                    final AppUser? otherUser = await ref.read(profileProvider(member.userId).future);
+                    if (context.mounted && otherUser != null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (ctx) => DirectChatScreen(
+                            roomId: roomId,
+                            otherUser: otherUser,
+                          ),
+                        ),
+                      );
+                    }
+                  }
+                },
+                icon: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.accent, size: 20),
+              ),
+            if (isCurrentUserLeader && !isLeader)
+              IconButton(
+                onPressed: () async {
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Remove Member?'),
+                      content: Text('Are you sure you want to remove this member from the team?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, true), 
+                          style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                          child: const Text('Remove'),
+                        ),
+                      ],
+                    ),
+                  );
+
+                  if (confirm == true) {
+                    await ref.read(teamRepositoryProvider).leaveTeam(
+                      teamId: team.id, 
+                      userId: member.userId,
+                    );
+                    ref.invalidate(teamMembersProvider(team.id));
+                    ref.invalidate(teamProvider(team.id));
+                  }
+                },
+                icon: const Icon(Icons.person_remove_rounded, color: Colors.redAccent, size: 20),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── 4. Requirements Section ───────────────────────────────────────
+
+class _RequirementsSection extends StatelessWidget {
+  const _RequirementsSection({required this.team, required this.isDark, required this.theme});
+  final Team team;
+  final bool isDark;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    if (team.roleRequirements.isEmpty) {
+      return const Text('No specific roles defined');
+    }
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: team.roleRequirements.entries.map((e) {
+        final role = e.key;
+        final ideal = e.value;
+        final current = team.currentComposition[role] ?? 0;
+        final isComplete = current >= ideal;
+
+        return Container(
+          width: (MediaQuery.of(context).size.width - 42) / 2,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkCard : Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isComplete ? Colors.green.withOpacity(0.3) : Colors.transparent),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(role, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 4),
+              Text('$current / $ideal Filled', style: TextStyle(
+                color: isComplete ? Colors.green : Colors.orange,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              )),
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value: ideal == 0 ? 1.0 : current / ideal,
+                minHeight: 4,
+                backgroundColor: isDark ? Colors.white10 : Colors.black12,
+                valueColor: AlwaysStoppedAnimation(isComplete ? Colors.green : Colors.orange),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+// ── 5. Recommended Section ────────────────────────────────────────
+
+class _RecommendedSection extends ConsumerWidget {
+  const _RecommendedSection({required this.team, required this.isDark, required this.theme});
+  final Team team;
   final bool isDark;
   final ThemeData theme;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userAsync = ref.watch(userByIdProvider(member.userId));
+    final recommendsAsync = ref.watch(allCandidatesProvider(team.id));
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
-        ),
-      ),
-      child: Row(
-        children: [
-          userAsync.maybeWhen(
-            data: (user) => CircleAvatar(
-              radius: 20,
-              backgroundColor: isDark ? AppColors.darkDivider : AppColors.lightDivider,
-              backgroundImage: user?.photoUrl != null ? NetworkImage(user!.photoUrl!) : null,
-              child: user?.photoUrl == null
-                  ? Icon(
-                      Icons.person_rounded,
-                      size: 20,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                    )
-                  : null,
-            ),
-            orElse: () => CircleAvatar(
-              radius: 20,
-              backgroundColor: isDark ? AppColors.darkDivider : AppColors.lightDivider,
-              child: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                userAsync.maybeWhen(
-                  data: (user) => Text(
-                    user?.displayName ?? user?.email ?? member.userId.substring(0, 8),
-                    style: theme.textTheme.labelLarge,
-                  ),
-                  orElse: () => Container(
-                    height: 14,
-                    width: 100,
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white12 : Colors.black12,
-                      borderRadius: BorderRadius.circular(4),
+    return recommendsAsync.when(
+      data: (rec) {
+        if (rec.isEmpty) return const Text('No matches found yet.');
+        return SizedBox(
+          height: 140,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: rec.length.clamp(0, 5),
+            itemBuilder: (ctx, i) {
+              final r = rec[i];
+              return Container(
+                width: 200,
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.accent.withOpacity(0.2)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 12,
+                          backgroundImage: r.candidate.photoUrl != null ? NetworkImage(r.candidate.photoUrl!) : null,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(r.candidate.displayName ?? 'Recruit', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12), maxLines: 1)),
+                        const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
+                        Text(r.percentLabel, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                      ],
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    Expanded(child: Text(r.explanation.split('\n').first, style: const TextStyle(fontSize: 10), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 24,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () async {
+                          try {
+                            await ref.read(notificationRepositoryProvider).createNotification(
+                              userId: r.candidate.uid,
+                              type: 'team_invite',
+                              title: 'Team Invitation',
+                              body: 'You have been invited to join ${team.name} as ${r.bestRole ?? 'Member'}',
+                              refId: '${r.candidate.uid}:${team.joinCode}:${r.bestRole ?? 'Member'}',
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Invitation sent to ${r.candidate.displayName}!'),
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: AppColors.accent,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Error: $e'),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          }
+                        }, 
+                        child: const Text('Invite', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  member.role,
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
+              );
+            },
           ),
-          if (isLeader)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 4,
-              ),
-              decoration: BoxDecoration(
-                gradient: AppGradients.accent,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                'Leader',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+        );
+      },
+      loading: () => const CircularProgressIndicator(),
+      error: (_, __) => const SizedBox(),
+    );
+  }
+}
+
+class _LeaveTeamButton extends ConsumerWidget {
+  const _LeaveTeamButton({required this.team});
+  final Team team;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return OutlinedButton.icon(
+      onPressed: () => _confirmLeave(context, ref),
+      icon: const Icon(Icons.exit_to_app_rounded, color: Colors.red),
+      label: const Text('Leave Team', style: TextStyle(color: Colors.red)),
+      style: OutlinedButton.styleFrom(
+        side: const BorderSide(color: Colors.red),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
+  }
+
+  void _confirmLeave(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave Team?'),
+        content: Text('Are you sure you want to leave ${team.name}?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              final user = ref.read(authStateProvider).value;
+              if (user != null) {
+                await ref.read(teamRepositoryProvider).leaveTeam(
+                  teamId: team.id,
+                  userId: user.uid,
+                );
+                ref.invalidate(userTeamsProvider);
+                if (context.mounted) {
+                  Navigator.pop(ctx); // Close dialog
+                  Navigator.pop(context); // Go back to community screen
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Left ${team.name}')),
+                  );
+                }
+              }
+            },
+            child: const Text('Leave'),
+          ),
         ],
       ),
     );
   }
 }
 
-class _TeamInfoHeader extends StatelessWidget {
-  const _TeamInfoHeader({
-    required this.team,
-    required this.memberCount,
-    required this.isDark,
-    required this.theme,
-    required this.isLeader,
-  });
+// ── 6. Settings Section ───────────────────────────────────────────
 
+class _SettingsSection extends ConsumerWidget {
+  const _SettingsSection({required this.team, required this.isDark, required this.theme});
   final Team team;
-  final int memberCount;
   final bool isDark;
   final ThemeData theme;
-  final bool isLeader;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      children: [
+        _SettingsTile(
+          icon: Icons.admin_panel_settings_rounded, 
+          title: 'Open Management Dashboard',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => EditTeamScreen(team: team)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({required this.icon, required this.title, required this.onTap, this.isDestructive = false});
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final bool isDestructive;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: isDark ? AppGradients.darkCard : AppGradients.primary,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (team.description != null && team.description!.isNotEmpty) ...[
-            Text(
-              team.description!,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-          ],
-          Row(
-            children: [
-              _InfoChip(
-                icon: Icons.people_rounded,
-                label: '$memberCount / ${team.maxSize} members',
-              ),
-              const SizedBox(width: 12),
-              _InfoChip(
-                icon: Icons.vpn_key_rounded,
-                label: team.joinCode,
-              ),
-            ],
-          ),
-          if (team.roleSlots.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: team.roleSlots.map((role) {
-                return Chip(
-                  label: Text(role, style: const TextStyle(fontSize: 12)),
-                  visualDensity: VisualDensity.compact,
-                );
-              }).toList(),
-            ),
-          ],
-          if (isLeader) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => TeammateSearchScreen(team: team),
-                    ),
-                  );
-                },
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.5)),
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.person_search_rounded),
-                label: const Text('Find Recruits'),
-              ),
-            ),
-          ]
-        ],
-      ),
+    return ListTile(
+      leading: Icon(icon, color: isDestructive ? Colors.redAccent : null),
+      title: Text(title, style: TextStyle(color: isDestructive ? Colors.redAccent : null)),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+  }
+}
+
+// ── Shared Helpers ────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.icon, this.action});
+  final String title;
+  final IconData icon;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.accent),
+        const SizedBox(width: 8),
+        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Spacer(),
+        if (action != null) action!,
+      ],
     );
   }
 }
@@ -438,14 +795,12 @@ class _InfoChip extends StatelessWidget {
       children: [
         Icon(icon, size: 14, color: Colors.white70),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
-        ),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
       ],
     );
   }
 }
+
 
 // ── Chat Tab ──────────────────────────────────────────────────────
 
@@ -473,16 +828,42 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
     final text = _messageCtrl.text.trim();
     if (text.isEmpty) return;
 
-    final user = ref.read(authStateProvider).value;
-    if (user == null) return;
+    final user = ref.read(currentUserProvider).value;
+    if (user == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Wait for profile to load...')),
+        );
+      }
+      return;
+    }
+
+    final repo = ref.read(messageRepositoryProvider);
+    final teamId = widget.teamId;
+    final senderId = user.uid;
+    final senderName = user.displayName;
+    final senderPhotoUrl = user.photoUrl;
 
     _messageCtrl.clear();
 
-    await ref.read(messageRepositoryProvider).sendMessage(
-          teamId: widget.teamId,
-          senderId: user.uid,
-          text: text,
+    try {
+      await repo.sendMessage(
+        chatId: teamId,
+        senderId: senderId,
+        senderName: senderName,
+        senderPhotoUrl: senderPhotoUrl,
+        text: text,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
+      }
+    }
   }
 
   @override
@@ -497,7 +878,28 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
         Expanded(
           child: messagesAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline_rounded, color: Colors.red, size: 48),
+                  const SizedBox(height: 16),
+                  Text('Chat unavailable', style: theme.textTheme.titleMedium),
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(
+                      e.toString(),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => ref.invalidate(messagesStreamProvider(widget.teamId)),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
             data: (messages) {
               if (messages.isEmpty) {
                 return Center(
@@ -553,9 +955,10 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                     text: msg.text,
                     senderName: msg.senderId == 'system'
                         ? 'System'
-                        : msg.senderId.substring(0, 8),
+                        : (msg.senderName ?? msg.senderId.substring(0, 8)),
                     isMe: msg.senderId == currentUid,
                     isSystem: msg.type == 'system',
+                    senderPhotoUrl: msg.senderPhotoUrl,
                     timestamp: msg.sentAt,
                   );
                 },
@@ -626,17 +1029,34 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
 // ── Timeline Tab (placeholder for Phase 5: Tasks) ─────────────────
 
 class _TimelineTab extends ConsumerWidget {
-  const _TimelineTab({required this.isDark, required this.theme, required this.teamId});
+  const _TimelineTab({required this.isDark, required this.theme, required this.teamId, required this.isLeader});
   final bool isDark;
   final ThemeData theme;
   final String teamId;
+  final bool isLeader;
 
-  void _updateStatus(WidgetRef ref, String taskId, String newStatus) {
-    ref.read(taskRepositoryProvider).updateTaskStatus(teamId, taskId, newStatus);
+  void _updateStatus(BuildContext context, WidgetRef ref, String taskId, String newStatus) async {
+    try {
+      await ref.read(taskRepositoryProvider).updateTaskStatus(teamId, taskId, newStatus);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
-  void _deleteTask(WidgetRef ref, String taskId) {
-    ref.read(taskRepositoryProvider).deleteTask(teamId, taskId);
+  void _deleteTask(BuildContext context, WidgetRef ref, String taskId) async {
+    try {
+      await ref.read(taskRepositoryProvider).deleteTask(teamId, taskId);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   @override
@@ -645,7 +1065,7 @@ class _TimelineTab extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: isLeader ? FloatingActionButton(
         onPressed: () {
           showModalBottomSheet(
             context: context,
@@ -654,7 +1074,7 @@ class _TimelineTab extends ConsumerWidget {
           );
         },
         child: const Icon(Icons.add_task),
-      ),
+      ) : null,
       body: tasksAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -706,13 +1126,13 @@ class _TimelineTab extends ConsumerWidget {
                 child: ListTile(
                   title: Text(task.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: task.description?.isNotEmpty == true ? Text(task.description!) : null,
-                  trailing: PopupMenuButton<String>(
+                  trailing: isLeader ? PopupMenuButton<String>(
                     initialValue: task.status,
                     onSelected: (val) {
                       if (val == 'delete') {
-                        _deleteTask(ref, task.id);
+                        _deleteTask(context, ref, task.id);
                       } else {
-                        _updateStatus(ref, task.id, val);
+                        _updateStatus(context, ref, task.id, val);
                       }
                     },
                     itemBuilder: (ctx) => [
@@ -726,7 +1146,7 @@ class _TimelineTab extends ConsumerWidget {
                         child: Text('Delete Task', style: TextStyle(color: Colors.red)),
                       ),
                     ],
-                  ),
+                  ) : null,
                   leading: CircleAvatar(
                     backgroundColor: task.status == 'completed'
                         ? Colors.green.withValues(alpha: 0.2)

@@ -7,10 +7,18 @@ import '../../../../core/constants/app_gradients.dart';
 import '../../../../core/providers/firebase_providers.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../community/data/team_repository.dart';
+import '../../../community/presentation/widgets/create_team_stepper.dart';
 import '../../../community/domain/team.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../data/hackathon_repository.dart';
 import '../../domain/hackathon.dart';
+import '../../../notifications/data/notification_repository.dart';
+import '../../../matching/algorithm/recommendation_engine.dart';
+import '../../../matching/presentation/providers/matching_providers.dart';
+import '../../../profile/data/profile_repository.dart';
+import '../../../profile/domain/user_skill.dart';
+import '../../../auth/domain/app_user.dart';
+import '../../../community/presentation/providers/community_providers.dart';
 
 class HackathonDetailScreen extends ConsumerWidget {
   const HackathonDetailScreen({super.key, required this.hackathon});
@@ -146,7 +154,7 @@ class HackathonDetailScreen extends ConsumerWidget {
               subtitle: 'Discuss with fellow participants',
               onTap: () {
                 // Navigate to community chat for this hackathon
-                context.push('/community/room/${hackathon.id}');
+                context.push('/community/room/${hackathon.id}?name=${Uri.encodeComponent(hackathon.title)}');
               },
               color: isDark ? AppColors.darkCard : Colors.white,
             ),
@@ -213,7 +221,7 @@ class HackathonDetailScreen extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => _CreateTeamSheet(hackathon: hackathon, isDark: isDark),
+      builder: (ctx) => CreateTeamStepper(preselectedHackathon: hackathon),
     );
   }
 
@@ -339,78 +347,6 @@ class _DetailCard extends StatelessWidget {
   }
 }
 
-// ── Create Team Sheet ─────────────────────────────────────────────
-class _CreateTeamSheet extends ConsumerStatefulWidget {
-  const _CreateTeamSheet({required this.hackathon, required this.isDark});
-  final Hackathon hackathon; final bool isDark;
-  @override
-  ConsumerState<_CreateTeamSheet> createState() => _CreateTeamSheetState();
-}
-
-class _CreateTeamSheetState extends ConsumerState<_CreateTeamSheet> {
-  final nameCtrl = TextEditingController();
-  final descCtrl = TextEditingController();
-  final rolesCtrl = TextEditingController();
-  bool _loading = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Establish New Team', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 20),
-          TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Team Name', prefixIcon: Icon(Icons.group_rounded))),
-          const SizedBox(height: 12),
-          TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Project Goal / Desc', prefixIcon: Icon(Icons.lightbulb_rounded))),
-          const SizedBox(height: 12),
-          TextField(controller: rolesCtrl, decoration: const InputDecoration(labelText: 'Openings (comma separated)', hintText: 'e.g. Designer, Backend', prefixIcon: Icon(Icons.person_search_rounded))),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: _loading ? null : () async {
-              setState(() => _loading = true);
-              try {
-                final user = ref.read(authStateProvider).value;
-                if (user == null) return;
-                final roles = rolesCtrl.text.split(',').map((r) => r.trim()).where((r) => r.isNotEmpty).toList();
-                
-                final team = await ref.read(teamRepositoryProvider).createTeam(
-                  name: nameCtrl.text,
-                  leaderId: user.uid,
-                  description: descCtrl.text,
-                  hackathonId: widget.hackathon.id,
-                  roleSlots: roles,
-                  maxSize: widget.hackathon.maxTeamSize,
-                );
-                
-                // Invalidate
-                ref.invalidate(adminAllTeamsProvider);
-                if (mounted) {
-                  Navigator.pop(context);
-                  context.push('/community/team/${team.id}');
-                }
-              } catch (e) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-              } finally {
-                setState(() => _loading = false);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 50),
-              backgroundColor: widget.isDark ? AppColors.accentDark : AppColors.accent,
-              foregroundColor: Colors.white,
-            ),
-            child: _loading ? const CircularProgressIndicator(color: Colors.white) : const Text('Create & Register'),
-          )
-        ],
-      ),
-    );
-  }
-}
-
 // ── Join Team Selection Sheet (Smart Match) ───────────────────────
 class _JoinTeamSelectionSheet extends ConsumerStatefulWidget {
   const _JoinTeamSelectionSheet({required this.hackathon, required this.isDark});
@@ -424,7 +360,9 @@ class _JoinTeamSelectionSheetState extends ConsumerState<_JoinTeamSelectionSheet
   
   @override
   Widget build(BuildContext context) {
-    final teamsAsync = ref.watch(adminAllTeamsProvider); // Reuse admin provider or create a filtered one
+    final teamsAsync = ref.watch(discoverTeamsProvider);
+    final userAsync = ref.watch(profileProvider(ref.watch(authStateProvider).value?.uid ?? ''));
+    final skillsAsync = ref.watch(userSkillsProvider(ref.watch(authStateProvider).value?.uid ?? ''));
     
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
@@ -459,18 +397,40 @@ class _JoinTeamSelectionSheetState extends ConsumerState<_JoinTeamSelectionSheet
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Text('Error: $e'),
               data: (allTeams) {
-                final teamsForHack = allTeams.where((t) => t['hackathonId'] == widget.hackathon.id).toList();
+                final user = userAsync.value;
+                final skills = skillsAsync.value;
+
+                var teamsForHack = allTeams.where((t) => t.hackathonId == widget.hackathon.id).toList();
                 
                 if (teamsForHack.isEmpty) {
                   return const Center(child: Text('No teams registered yet. Be the first!'));
                 }
+
+                // Calculate real synergy for each team
+                final recommendations = teamsForHack.map((team) {
+                  if (user == null || skills == null) {
+                    return _TeamRec(team: team, score: 0.5, bestRole: 'Member');
+                  }
+                  final result = RecommendationEngine.scoreSingle(
+                    team: team, 
+                    candidate: user, 
+                    candidateSkills: skills
+                  );
+                  return _TeamRec(team: team, score: result.score, bestRole: result.bestRole ?? 'Member');
+                }).toList();
+
+                // Sort by score descending
+                recommendations.sort((a, b) => b.score.compareTo(a.score));
                 
-                // Sort by pseudo-synergy or open slots
                 return ListView.builder(
-                  itemCount: teamsForHack.length,
+                  itemCount: recommendations.length,
                   itemBuilder: (context, index) {
-                    final t = teamsForHack[index];
-                    final openRoles = List<String>.from(t['roleSlots'] ?? []);
+                    final rec = recommendations[index];
+                    final t = rec.team;
+                    final openRoles = t.roleRequirements.entries
+                      .where((e) => (t.currentComposition[e.key] ?? 0) < e.value)
+                      .map((e) => e.key)
+                      .toList();
                     
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -488,7 +448,7 @@ class _JoinTeamSelectionSheetState extends ConsumerState<_JoinTeamSelectionSheet
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(t['name'] ?? 'Unnamed Team', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                Text(t.name, style: const TextStyle(fontWeight: FontWeight.bold)),
                                 Text('Roles: ${openRoles.isEmpty ? 'General' : openRoles.join(', ')}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
                               ],
                             ),
@@ -497,12 +457,12 @@ class _JoinTeamSelectionSheetState extends ConsumerState<_JoinTeamSelectionSheet
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               const Text('SYNERGY', style: TextStyle(fontSize: 9, color: Colors.green, fontWeight: FontWeight.bold)),
-                              Text('${80 + (index * 3) % 15}%', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                              Text('${(rec.score * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
                             ],
                           ),
                           const SizedBox(width: 12),
                           ElevatedButton(
-                            onPressed: () => _joinTeam(t['id']),
+                            onPressed: () => _joinTeam(t, rec.bestRole),
                             style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: const Size(60, 32), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                             child: const Text('Join', style: TextStyle(fontSize: 12)),
                           )
@@ -535,18 +495,35 @@ class _JoinTeamSelectionSheetState extends ConsumerState<_JoinTeamSelectionSheet
     }
   }
 
-  void _joinTeam(String teamId) async {
-    // In a real app, this might send a request. Here we join directly for the hackathon demo.
+  void _joinTeam(Team team, String role) async {
     try {
       final user = ref.read(authStateProvider).value;
       if (user == null) return;
-      // We don't have a direct "join by ID" in repo yet, we could add it or use the code logic
-      // For now let's assume successful join if ID is valid
-       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Request sent to team leader!')));
-       Navigator.pop(context);
+      
+      await ref.read(notificationRepositoryProvider).createNotification(
+        userId: team.leaderId,
+        type: 'join_request',
+        title: 'Team Join Request',
+        body: '${user.displayName ?? user.email} requested to join ${team.name} as $role',
+        refId: '${user.uid}:${team.joinCode}:$role',
+      );
+
+       if (mounted) {
+         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Request sent to team leader!')));
+         Navigator.pop(context);
+       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     }
   }
+}
+
+class _TeamRec {
+  final Team team;
+  final double score;
+  final String bestRole;
+  _TeamRec({required this.team, required this.score, required this.bestRole});
 }
 

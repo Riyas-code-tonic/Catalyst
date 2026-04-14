@@ -8,6 +8,7 @@ import '../../../../core/providers/firebase_providers.dart';
 import '../../data/notification_repository.dart';
 import '../providers/notification_providers.dart';
 import '../../domain/notification_model.dart';
+import '../../../community/data/team_repository.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -120,11 +121,41 @@ class _NotificationTile extends ConsumerWidget {
     }
 
     return InkWell(
-      onTap: () {
+      onTap: () async {
         if (!notification.isRead) {
           ref.read(notificationRepositoryProvider).markAsRead(notification.id);
         }
-        // TODO: Handle navigation based on refId and type if needed
+        
+        if (notification.type == 'team_invite' || notification.type == 'join_request') {
+          if (notification.refId != null && notification.refId!.contains(':')) {
+            final parts = notification.refId!.split(':');
+            final targetUserId = parts[0];
+            final joinCode = parts[1];
+            final role = parts.length > 2 ? parts[2] : 'Member';
+            
+            try {
+              final team = await ref.read(teamRepositoryProvider).joinTeamByCode(
+                joinCode: joinCode,
+                userId: targetUserId,
+                role: role,
+              );
+              if (team != null && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(notification.type == 'team_invite' ? 'Successfully joined team!' : 'User accepted to team!'), 
+                    backgroundColor: Colors.green
+                  ),
+                );
+              }
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red),
+                );
+              }
+            }
+          }
+        }
       },
       borderRadius: BorderRadius.circular(16),
       child: Container(
@@ -174,7 +205,7 @@ class _NotificationTile extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    notification.body,
+                    '${notification.body}${!notification.isRead && (notification.type == 'team_invite' || notification.type == 'join_request') ? '\n\nTap to accept.' : ''}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: notification.isRead
                           ? (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary)

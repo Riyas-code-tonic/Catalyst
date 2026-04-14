@@ -12,10 +12,9 @@ class NotificationRepository {
     return _firestore
         .collection('notifications')
         .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs.map((doc) {
+      final list = snapshot.docs.map((doc) {
         final data = doc.data();
         data['id'] = doc.id;
         // Handle Firestore Timestamps
@@ -24,6 +23,10 @@ class NotificationRepository {
         }
         return NotificationModel.fromJson(data);
       }).toList();
+      
+      // Sort in memory to avoid indexing issues
+      list.sort((a, b) => (b.createdAt ?? DateTime.now()).compareTo(a.createdAt ?? DateTime.now()));
+      return list;
     });
   }
 

@@ -1,0 +1,144 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper functions ──────────────────────────────────────
+
+    function isLoggedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isLoggedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    function isTeamLeader(teamId) {
+      return isLoggedIn() &&
+        get(/databases/$(database)/documents/teams/$(teamId)).data.leaderId == request.auth.uid;
+    }
+
+    function isTeamMember(teamId) {
+      return isLoggedIn() &&
+        exists(/databases/$(database)/documents/team_members/$(request.auth.uid + '_' + teamId));
+    }
+
+    // -- Helper for DMs --
+    function isDMParticipant(chatId) {
+       // Using split and checking for the exactly matching UID is more robust than a generic regex
+       return chatId.split('_').hasAny([request.auth.uid]);
+    }
+
+    // ── Users ─────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if isLoggedIn();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // ── User Skills ───────────────────────────────────────────
+    match /user_skills/{skillId} {
+      allow read: if isLoggedIn();
+      allow write: if isLoggedIn() && isOwner(resource.data.userId);
+      allow create: if isLoggedIn() && isOwner(request.resource.data.userId);
+    }
+
+    // ── Teams ─────────────────────────────────────────────────
+    match /teams/{teamId} {
+      allow read: if isLoggedIn();
+      allow create: if isLoggedIn();
+      allow update: if isTeamLeader(teamId) || 
+        // Allow members (or the person joining) to only update the currentComposition field
+        (isLoggedIn() && 
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentComposition']));
+    
+      allow delete: if isTeamLeader(teamId) || isAdmin();
+    }
+
+
+    // ── Team Members ──────────────────────────────────────────
+    match /team_members/{memberId} {
+      allow read: if isLoggedIn();
+      // Only allow creating a membership for YOURSELF, or if you are the leader adding someone
+      allow create: if isLoggedIn() && (
+        isOwner(request.resource.data.userId) || 
+        isTeamLeader(request.resource.data.teamId)
+      );
+      allow delete: if isLoggedIn() &&
+        (isOwner(resource.data.userId) || isTeamLeader(resource.data.teamId));
+      allow update: if isTeamLeader(resource.data.teamId);
+    }
+
+    // ── Tasks ─────────────────────────────────────────────────
+    match /teams/{teamId}/tasks/{taskId} {
+      allow read: if isLoggedIn() && isTeamMember(teamId);
+      allow create: if isLoggedIn() && isTeamLeader(teamId);
+      allow update: if isLoggedIn() && (
+        isTeamLeader(teamId) ||
+        resource.data.assignedTo.hasAny([request.auth.uid])
+      );
+      allow delete: if isTeamLeader(teamId);
+
+      match /task_updates/{updateId} {
+        allow read: if isLoggedIn() && isTeamMember(teamId);
+        allow create: if isLoggedIn() && isTeamMember(teamId);
+      }
+    }
+
+    // ── Messages ──────────────────────────────────────────────
+    match /messages/{messageId} {
+      allow read: if isLoggedIn() && (
+        isTeamMember(resource.data.teamId) || 
+        isDMParticipant(resource.data.teamId) ||
+        exists(/databases/$(database)/documents/hackathons/$(resource.data.teamId))
+      );
+      allow create: if isLoggedIn() && (
+        isTeamMember(request.resource.data.teamId) ||
+        isDMParticipant(request.resource.data.teamId) ||
+        exists(/databases/$(database)/documents/hackathons/$(request.resource.data.teamId))
+      );
+      allow update, delete: if false;  
+    }
+
+    // ── Hackathons ────────────────────────────────────────────
+    match /hackathons/{hackathonId} {
+      allow read: if isLoggedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ── Hackathon Registrations ───────────────────────────────
+    match /hackathon_registrations/{regId} {
+      allow read: if isLoggedIn();
+      allow create: if isLoggedIn() && isOwner(request.resource.data.userId);
+      allow delete: if isLoggedIn() && isOwner(resource.data.userId);
+    }
+
+    // ── Quest Progress ────────────────────────────────────────
+    match /quest_progress/{progressId} {
+      allow read: if isLoggedIn() && isOwner(resource.data.userId);
+      allow write: if isLoggedIn() && isOwner(request.resource.data.userId);
+    }
+
+    // ── Notifications ─────────────────────────────────────────
+    match /notifications/{notificationId} {
+      allow read: if isLoggedIn() && isOwner(resource.data.userId);
+      allow create: if isLoggedIn(); 
+      allow update: if isLoggedIn() && 
+        isOwner(resource.data.userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if isLoggedIn() && isOwner(resource.data.userId);
+    }
+
+    // ── Posts ─────────────────────────────────────────────────
+    match /posts/{postId} {
+      allow read: if isLoggedIn();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

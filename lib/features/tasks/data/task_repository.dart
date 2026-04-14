@@ -54,7 +54,6 @@ class TaskRepository {
         .collection('teams')
         .doc(teamId)
         .collection('tasks')
-        .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => Task.fromJson(doc.data()))

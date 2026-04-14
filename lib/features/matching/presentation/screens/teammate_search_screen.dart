@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_gradients.dart';
 import '../../../community/domain/team.dart';
+import '../../../profile/presentation/screens/profile_screen.dart';
 import '../providers/matching_providers.dart';
 
 class TeammateSearchScreen extends ConsumerWidget {
@@ -16,7 +17,8 @@ class TeammateSearchScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     
-    final recommendationsAsync = ref.watch(allCandidatesProvider(team));
+    // Pass team.id (String) instead of Team object
+    final recommendationsAsync = ref.watch(allCandidatesProvider(team.id));
 
     return Scaffold(
       appBar: AppBar(
@@ -29,7 +31,7 @@ class TeammateSearchScreen extends ConsumerWidget {
             children: [
               CircularProgressIndicator(),
               SizedBox(height: 16),
-              Text('Analyzing skill gaps & synergy...'),
+              const Text('Analyzing skill gaps & synergy...'),
             ],
           ),
         ),
@@ -95,10 +97,18 @@ class TeammateSearchScreen extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: IconButton(
+                              icon: const Icon(Icons.person_search_rounded, color: Colors.white, size: 20),
                               onPressed: () {
-                                // TODO: View candidate profile
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ProfileScreen(
+                                      userId: rec.candidate.uid,
+                                      teamForSynergy: team,
+                                    ),
+                                  ),
+                                );
                               },
-                              icon: const Icon(Icons.person_search_rounded, color: Colors.white),
                             ),
                           )
                         ],
