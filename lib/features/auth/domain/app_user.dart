@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import '../../../../core/utils/timestamp_converter.dart';
 
 part 'app_user.freezed.dart';
 part 'app_user.g.dart';
@@ -19,7 +20,8 @@ abstract class AppUser with _$AppUser {
     String? experience,       // e.g. 'beginner', 'intermediate', 'expert'
     String? availability,     // e.g. 'weekends', 'full-time', 'evenings'
     String? commitment,       // e.g. 'low', 'medium', 'high'
-    DateTime? createdAt,
+    List<String>? activeQuests, // e.g. 'win a hackathon'
+    @TimestampConverter() DateTime? createdAt,
   }) = _AppUser;
 
   factory AppUser.fromJson(Map<String, dynamic> json) =>

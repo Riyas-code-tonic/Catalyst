@@ -17,7 +17,7 @@ mixin _$Team {
 
  String get id; String get name; String? get description; String get joinCode; String get leaderId; String? get hackathonId; String get status;// 'active', 'completed', 'disbanded'
  List<String> get roleSlots;// e.g. ['frontend dev', 'designer']
- int get maxSize; DateTime? get createdAt;
+ int get maxSize;@TimestampConverter() DateTime? get createdAt;
 /// Create a copy of Team
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -50,7 +50,7 @@ abstract mixin class $TeamCopyWith<$Res>  {
   factory $TeamCopyWith(Team value, $Res Function(Team) _then) = _$TeamCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String? description, String joinCode, String leaderId, String? hackathonId, String status, List<String> roleSlots, int maxSize, DateTime? createdAt
+ String id, String name, String? description, String joinCode, String leaderId, String? hackathonId, String status, List<String> roleSlots, int maxSize,@TimestampConverter() DateTime? createdAt
 });
 
 
@@ -164,7 +164,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? description,  String joinCode,  String leaderId,  String? hackathonId,  String status,  List<String> roleSlots,  int maxSize,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? description,  String joinCode,  String leaderId,  String? hackathonId,  String status,  List<String> roleSlots,  int maxSize, @TimestampConverter()  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Team() when $default != null:
 return $default(_that.id,_that.name,_that.description,_that.joinCode,_that.leaderId,_that.hackathonId,_that.status,_that.roleSlots,_that.maxSize,_that.createdAt);case _:
@@ -185,7 +185,7 @@ return $default(_that.id,_that.name,_that.description,_that.joinCode,_that.leade
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? description,  String joinCode,  String leaderId,  String? hackathonId,  String status,  List<String> roleSlots,  int maxSize,  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? description,  String joinCode,  String leaderId,  String? hackathonId,  String status,  List<String> roleSlots,  int maxSize, @TimestampConverter()  DateTime? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _Team():
 return $default(_that.id,_that.name,_that.description,_that.joinCode,_that.leaderId,_that.hackathonId,_that.status,_that.roleSlots,_that.maxSize,_that.createdAt);case _:
@@ -205,7 +205,7 @@ return $default(_that.id,_that.name,_that.description,_that.joinCode,_that.leade
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? description,  String joinCode,  String leaderId,  String? hackathonId,  String status,  List<String> roleSlots,  int maxSize,  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? description,  String joinCode,  String leaderId,  String? hackathonId,  String status,  List<String> roleSlots,  int maxSize, @TimestampConverter()  DateTime? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Team() when $default != null:
 return $default(_that.id,_that.name,_that.description,_that.joinCode,_that.leaderId,_that.hackathonId,_that.status,_that.roleSlots,_that.maxSize,_that.createdAt);case _:
@@ -220,7 +220,7 @@ return $default(_that.id,_that.name,_that.description,_that.joinCode,_that.leade
 @JsonSerializable()
 
 class _Team implements Team {
-  const _Team({required this.id, required this.name, this.description, required this.joinCode, required this.leaderId, this.hackathonId, this.status = 'active', final  List<String> roleSlots = const [], this.maxSize = 5, this.createdAt}): _roleSlots = roleSlots;
+  const _Team({required this.id, required this.name, this.description, required this.joinCode, required this.leaderId, this.hackathonId, this.status = 'active', final  List<String> roleSlots = const [], this.maxSize = 5, @TimestampConverter() this.createdAt}): _roleSlots = roleSlots;
   factory _Team.fromJson(Map<String, dynamic> json) => _$TeamFromJson(json);
 
 @override final  String id;
@@ -241,7 +241,7 @@ class _Team implements Team {
 
 // e.g. ['frontend dev', 'designer']
 @override@JsonKey() final  int maxSize;
-@override final  DateTime? createdAt;
+@override@TimestampConverter() final  DateTime? createdAt;
 
 /// Create a copy of Team
 /// with the given fields replaced by the non-null parameter values.
@@ -276,7 +276,7 @@ abstract mixin class _$TeamCopyWith<$Res> implements $TeamCopyWith<$Res> {
   factory _$TeamCopyWith(_Team value, $Res Function(_Team) _then) = __$TeamCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String? description, String joinCode, String leaderId, String? hackathonId, String status, List<String> roleSlots, int maxSize, DateTime? createdAt
+ String id, String name, String? description, String joinCode, String leaderId, String? hackathonId, String status, List<String> roleSlots, int maxSize,@TimestampConverter() DateTime? createdAt
 });
 
 

@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import '../../../../core/utils/timestamp_converter.dart';
 
 part 'message.freezed.dart';
 part 'message.g.dart';
@@ -11,7 +12,7 @@ abstract class Message with _$Message {
     required String senderId,
     required String text,
     @Default('text') String type,   // 'text', 'system', 'image'
-    DateTime? sentAt,
+    @TimestampConverter() DateTime? sentAt,
   }) = _Message;
 
   factory Message.fromJson(Map<String, dynamic> json) =>

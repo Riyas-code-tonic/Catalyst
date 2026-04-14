@@ -20,9 +20,10 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   experience: json['experience'] as String?,
   availability: json['availability'] as String?,
   commitment: json['commitment'] as String?,
-  createdAt: json['createdAt'] == null
-      ? null
-      : DateTime.parse(json['createdAt'] as String),
+  activeQuests: (json['activeQuests'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
+  createdAt: const TimestampConverter().fromJson(json['createdAt']),
 );
 
 Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
@@ -39,5 +40,6 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'experience': instance.experience,
   'availability': instance.availability,
   'commitment': instance.commitment,
-  'createdAt': instance.createdAt?.toIso8601String(),
+  'activeQuests': instance.activeQuests,
+  'createdAt': const TimestampConverter().toJson(instance.createdAt),
 };

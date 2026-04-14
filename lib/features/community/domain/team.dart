@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import '../../../../core/utils/timestamp_converter.dart';
 
 part 'team.freezed.dart';
 part 'team.g.dart';
@@ -15,7 +16,7 @@ abstract class Team with _$Team {
     @Default('active') String status,   // 'active', 'completed', 'disbanded'
     @Default([]) List<String> roleSlots, // e.g. ['frontend dev', 'designer']
     @Default(5) int maxSize,
-    DateTime? createdAt,
+    @TimestampConverter() DateTime? createdAt,
   }) = _Team;
 
   factory Team.fromJson(Map<String, dynamic> json) =>

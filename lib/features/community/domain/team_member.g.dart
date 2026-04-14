@@ -11,9 +11,7 @@ _TeamMember _$TeamMemberFromJson(Map<String, dynamic> json) => _TeamMember(
   teamId: json['teamId'] as String,
   userId: json['userId'] as String,
   role: json['role'] as String,
-  joinedAt: json['joinedAt'] == null
-      ? null
-      : DateTime.parse(json['joinedAt'] as String),
+  joinedAt: const TimestampConverter().fromJson(json['joinedAt']),
 );
 
 Map<String, dynamic> _$TeamMemberToJson(_TeamMember instance) =>
@@ -22,5 +20,5 @@ Map<String, dynamic> _$TeamMemberToJson(_TeamMember instance) =>
       'teamId': instance.teamId,
       'userId': instance.userId,
       'role': instance.role,
-      'joinedAt': instance.joinedAt?.toIso8601String(),
+      'joinedAt': const TimestampConverter().toJson(instance.joinedAt),
     };

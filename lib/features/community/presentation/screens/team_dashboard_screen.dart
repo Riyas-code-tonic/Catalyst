@@ -8,6 +8,7 @@ import '../../../../core/providers/firebase_providers.dart';
 import '../../data/message_repository.dart';
 import '../../data/team_repository.dart';
 import '../../domain/team.dart';
+import '../../domain/team_member.dart';
 import '../providers/community_providers.dart';
 import '../widgets/chat_bubble.dart';
 
@@ -227,71 +228,113 @@ class _MembersTab extends ConsumerWidget {
             final member = members[index - 1];
             final isLeader = member.userId == team.leaderId;
 
-            return Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
-                ),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: isDark
-                        ? AppColors.darkDivider
-                        : AppColors.lightDivider,
-                    child: Icon(
-                      Icons.person_rounded,
-                      size: 20,
-                      color: isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.lightTextSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          member.userId.substring(0, 8),
-                          style: theme.textTheme.labelLarge,
-                        ),
-                        Text(
-                          member.role,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (isLeader)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: AppGradients.accent,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'Leader',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+            return _ResolvedMemberTile(
+              member: member,
+              isLeader: isLeader,
+              isDark: isDark,
+              theme: theme,
             );
           },
         );
       },
+    );
+  }
+}
+
+class _ResolvedMemberTile extends ConsumerWidget {
+  const _ResolvedMemberTile({
+    required this.member,
+    required this.isLeader,
+    required this.isDark,
+    required this.theme,
+  });
+
+  final TeamMember member;
+  final bool isLeader;
+  final bool isDark;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(userByIdProvider(member.userId));
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : AppColors.lightCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+        ),
+      ),
+      child: Row(
+        children: [
+          userAsync.maybeWhen(
+            data: (user) => CircleAvatar(
+              radius: 20,
+              backgroundColor: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+              backgroundImage: user?.photoUrl != null ? NetworkImage(user!.photoUrl!) : null,
+              child: user?.photoUrl == null
+                  ? Icon(
+                      Icons.person_rounded,
+                      size: 20,
+                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    )
+                  : null,
+            ),
+            orElse: () => CircleAvatar(
+              radius: 20,
+              backgroundColor: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+              child: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                userAsync.maybeWhen(
+                  data: (user) => Text(
+                    user?.displayName ?? user?.email ?? member.userId.substring(0, 8),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  orElse: () => Container(
+                    height: 14,
+                    width: 100,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white12 : Colors.black12,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                Text(
+                  member.role,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (isLeader)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                gradient: AppGradients.accent,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                'Leader',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

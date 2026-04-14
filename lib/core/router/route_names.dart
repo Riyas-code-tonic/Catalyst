@@ -15,4 +15,6 @@ class RouteNames {
   // Nested routes
   static const teamDetail  = '/community/team/:teamId';
   static const hackathonDetail = '/arena/hackathon/:hackathonId';
+  static const notifications = '/notifications';
+  static const admin       = '/admin';
 }

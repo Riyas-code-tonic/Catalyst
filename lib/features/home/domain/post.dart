@@ -10,8 +10,17 @@ abstract class Post with _$Post {
     required String authorId,
     String? authorName,
     String? authorPhotoUrl,
-    required String content,
-    String? imageUrl,
+    
+    // Updated Fields
+    String? title,
+    required String content, // Main description
+    String? type, // 'hackathon', 'competition', 'announcement'
+    String? bannerUrl, // Replaces imageUrl for clarity
+    String? registrationLink,
+    DateTime? deadline,
+    String? location,
+    @Default([]) List<String> tags,
+    
     DateTime? createdAt,
   }) = _Post;
 

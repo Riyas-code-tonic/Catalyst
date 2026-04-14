@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HackathonRegistration {
 
- String get id; String get hackathonId; String get teamId; String get userId; DateTime? get registeredAt;
+ String get id; String get hackathonId; String get teamId; String get userId;@TimestampConverter() DateTime? get registeredAt;
 /// Create a copy of HackathonRegistration
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +48,7 @@ abstract mixin class $HackathonRegistrationCopyWith<$Res>  {
   factory $HackathonRegistrationCopyWith(HackathonRegistration value, $Res Function(HackathonRegistration) _then) = _$HackathonRegistrationCopyWithImpl;
 @useResult
 $Res call({
- String id, String hackathonId, String teamId, String userId, DateTime? registeredAt
+ String id, String hackathonId, String teamId, String userId,@TimestampConverter() DateTime? registeredAt
 });
 
 
@@ -157,7 +157,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String hackathonId,  String teamId,  String userId,  DateTime? registeredAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String hackathonId,  String teamId,  String userId, @TimestampConverter()  DateTime? registeredAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HackathonRegistration() when $default != null:
 return $default(_that.id,_that.hackathonId,_that.teamId,_that.userId,_that.registeredAt);case _:
@@ -178,7 +178,7 @@ return $default(_that.id,_that.hackathonId,_that.teamId,_that.userId,_that.regis
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String hackathonId,  String teamId,  String userId,  DateTime? registeredAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String hackathonId,  String teamId,  String userId, @TimestampConverter()  DateTime? registeredAt)  $default,) {final _that = this;
 switch (_that) {
 case _HackathonRegistration():
 return $default(_that.id,_that.hackathonId,_that.teamId,_that.userId,_that.registeredAt);case _:
@@ -198,7 +198,7 @@ return $default(_that.id,_that.hackathonId,_that.teamId,_that.userId,_that.regis
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String hackathonId,  String teamId,  String userId,  DateTime? registeredAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String hackathonId,  String teamId,  String userId, @TimestampConverter()  DateTime? registeredAt)?  $default,) {final _that = this;
 switch (_that) {
 case _HackathonRegistration() when $default != null:
 return $default(_that.id,_that.hackathonId,_that.teamId,_that.userId,_that.registeredAt);case _:
@@ -213,14 +213,14 @@ return $default(_that.id,_that.hackathonId,_that.teamId,_that.userId,_that.regis
 @JsonSerializable()
 
 class _HackathonRegistration implements HackathonRegistration {
-  const _HackathonRegistration({required this.id, required this.hackathonId, required this.teamId, required this.userId, this.registeredAt});
+  const _HackathonRegistration({required this.id, required this.hackathonId, required this.teamId, required this.userId, @TimestampConverter() this.registeredAt});
   factory _HackathonRegistration.fromJson(Map<String, dynamic> json) => _$HackathonRegistrationFromJson(json);
 
 @override final  String id;
 @override final  String hackathonId;
 @override final  String teamId;
 @override final  String userId;
-@override final  DateTime? registeredAt;
+@override@TimestampConverter() final  DateTime? registeredAt;
 
 /// Create a copy of HackathonRegistration
 /// with the given fields replaced by the non-null parameter values.
@@ -255,7 +255,7 @@ abstract mixin class _$HackathonRegistrationCopyWith<$Res> implements $Hackathon
   factory _$HackathonRegistrationCopyWith(_HackathonRegistration value, $Res Function(_HackathonRegistration) _then) = __$HackathonRegistrationCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String hackathonId, String teamId, String userId, DateTime? registeredAt
+ String id, String hackathonId, String teamId, String userId,@TimestampConverter() DateTime? registeredAt
 });
 
 

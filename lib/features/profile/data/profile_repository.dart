@@ -25,8 +25,21 @@ class ProfileRepository {
         .get();
 
     return snapshot.docs
-        .map((doc) => UserSkill.fromJson(doc.data()))
+        .map((doc) => UserSkill.fromJson(doc.data()..['id'] = doc.id))
         .toList();
+  }
+
+  /// Add a new user skill
+  Future<void> addUserSkill(UserSkill skill) async {
+    final docRef = _firestore.collection('user_skills').doc();
+    final data = skill.toJson();
+    data['id'] = docRef.id;
+    await docRef.set(data);
+  }
+
+  /// Delete a user skill
+  Future<void> deleteUserSkill(String skillId) async {
+    await _firestore.collection('user_skills').doc(skillId).delete();
   }
 
   /// Update editable profile fields.
@@ -39,6 +52,7 @@ class ProfileRepository {
     String? experience,
     String? availability,
     String? commitment,
+    List<String>? activeQuests,
   }) async {
     final updates = <String, dynamic>{};
     if (displayName != null) updates['displayName'] = displayName;
@@ -48,6 +62,7 @@ class ProfileRepository {
     if (experience != null) updates['experience'] = experience;
     if (availability != null) updates['availability'] = availability;
     if (commitment != null) updates['commitment'] = commitment;
+    if (activeQuests != null) updates['activeQuests'] = activeQuests;
 
     if (updates.isNotEmpty) {
       await _firestore.collection('users').doc(uid).update(updates);

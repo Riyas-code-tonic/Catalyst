@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/firebase_providers.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../auth/domain/app_user.dart';
 import '../../data/message_repository.dart';
 import '../../data/team_repository.dart';
 import '../../domain/team.dart';
 import '../../domain/team_member.dart';
 
-/// Current user's teams (active + past).
 final userTeamsProvider = FutureProvider<List<Team>>((ref) async {
   final authState = ref.watch(authStateProvider);
   final user = authState.value;
@@ -15,29 +16,29 @@ final userTeamsProvider = FutureProvider<List<Team>>((ref) async {
   return ref.read(teamRepositoryProvider).fetchUserTeams(user.uid);
 });
 
-/// Discoverable teams (active, with open slots).
+
 final discoverTeamsProvider = FutureProvider<List<Team>>((ref) async {
   return ref.read(teamRepositoryProvider).fetchDiscoverableTeams();
 });
 
-/// Single team by ID.
+
 final teamProvider = FutureProvider.family<Team?, String>((ref, teamId) {
   return ref.read(teamRepositoryProvider).fetchTeam(teamId);
 });
 
-/// Real-time members of a team.
+
 final teamMembersProvider =
     StreamProvider.family<List<TeamMember>, String>((ref, teamId) {
   return ref.read(teamRepositoryProvider).streamTeamMembers(teamId);
 });
 
-/// Member count for a team.
+
 final teamMemberCountProvider =
     FutureProvider.family<int, String>((ref, teamId) {
   return ref.read(teamRepositoryProvider).getMemberCount(teamId);
 });
 
-/// Create team action notifier.
+
 class CreateTeamNotifier extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}
@@ -65,13 +66,13 @@ class CreateTeamNotifier extends AsyncNotifier<void> {
             hackathonId: hackathonId,
           );
 
-      // Send system message
+   
       await ref.read(messageRepositoryProvider).sendSystemMessage(
             teamId: team!.id,
             text: '${user.displayName ?? 'Someone'} created the team',
           );
 
-      // Invalidate the user's teams list so it re-fetches
+     
       ref.invalidate(userTeamsProvider);
     });
 
@@ -120,3 +121,9 @@ class JoinTeamNotifier extends AsyncNotifier<void> {
 
 final joinTeamNotifierProvider =
     AsyncNotifierProvider<JoinTeamNotifier, void>(JoinTeamNotifier.new);
+
+final userByIdProvider =
+    FutureProvider.family<AppUser?, String>((ref, uid) async {
+  final repo = ref.read(authRepositoryProvider);
+  return repo.fetchCurrentUser(uid);
+});

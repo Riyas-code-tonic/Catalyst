@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TeamMember {
 
- String get id; String get teamId; String get userId; String get role; DateTime? get joinedAt;
+ String get id; String get teamId; String get userId; String get role;@TimestampConverter() DateTime? get joinedAt;
 /// Create a copy of TeamMember
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +48,7 @@ abstract mixin class $TeamMemberCopyWith<$Res>  {
   factory $TeamMemberCopyWith(TeamMember value, $Res Function(TeamMember) _then) = _$TeamMemberCopyWithImpl;
 @useResult
 $Res call({
- String id, String teamId, String userId, String role, DateTime? joinedAt
+ String id, String teamId, String userId, String role,@TimestampConverter() DateTime? joinedAt
 });
 
 
@@ -157,7 +157,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String teamId,  String userId,  String role,  DateTime? joinedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String teamId,  String userId,  String role, @TimestampConverter()  DateTime? joinedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TeamMember() when $default != null:
 return $default(_that.id,_that.teamId,_that.userId,_that.role,_that.joinedAt);case _:
@@ -178,7 +178,7 @@ return $default(_that.id,_that.teamId,_that.userId,_that.role,_that.joinedAt);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String teamId,  String userId,  String role,  DateTime? joinedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String teamId,  String userId,  String role, @TimestampConverter()  DateTime? joinedAt)  $default,) {final _that = this;
 switch (_that) {
 case _TeamMember():
 return $default(_that.id,_that.teamId,_that.userId,_that.role,_that.joinedAt);case _:
@@ -198,7 +198,7 @@ return $default(_that.id,_that.teamId,_that.userId,_that.role,_that.joinedAt);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String teamId,  String userId,  String role,  DateTime? joinedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String teamId,  String userId,  String role, @TimestampConverter()  DateTime? joinedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _TeamMember() when $default != null:
 return $default(_that.id,_that.teamId,_that.userId,_that.role,_that.joinedAt);case _:
@@ -213,14 +213,14 @@ return $default(_that.id,_that.teamId,_that.userId,_that.role,_that.joinedAt);ca
 @JsonSerializable()
 
 class _TeamMember implements TeamMember {
-  const _TeamMember({required this.id, required this.teamId, required this.userId, required this.role, this.joinedAt});
+  const _TeamMember({required this.id, required this.teamId, required this.userId, required this.role, @TimestampConverter() this.joinedAt});
   factory _TeamMember.fromJson(Map<String, dynamic> json) => _$TeamMemberFromJson(json);
 
 @override final  String id;
 @override final  String teamId;
 @override final  String userId;
 @override final  String role;
-@override final  DateTime? joinedAt;
+@override@TimestampConverter() final  DateTime? joinedAt;
 
 /// Create a copy of TeamMember
 /// with the given fields replaced by the non-null parameter values.
@@ -255,7 +255,7 @@ abstract mixin class _$TeamMemberCopyWith<$Res> implements $TeamMemberCopyWith<$
   factory _$TeamMemberCopyWith(_TeamMember value, $Res Function(_TeamMember) _then) = __$TeamMemberCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String teamId, String userId, String role, DateTime? joinedAt
+ String id, String teamId, String userId, String role,@TimestampConverter() DateTime? joinedAt
 });
 
 

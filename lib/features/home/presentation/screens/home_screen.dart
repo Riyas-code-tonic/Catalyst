@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../auth/domain/app_user.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_gradients.dart';
 import '../../../../core/theme/theme_provider.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../data/home_repository.dart';
 import '../../domain/post.dart';
 
@@ -60,15 +63,59 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                               ],
                             ),
-                            // Theme toggle
-                            IconButton(
-                              onPressed: () =>
-                                  ref.read(themeModeProvider.notifier).toggle(),
-                              icon: Icon(
-                                isDark
-                                    ? Icons.light_mode_rounded
-                                    : Icons.dark_mode_rounded,
-                              ),
+                            Row(
+                              children: [
+                                if (isAdmin)
+                                  IconButton(
+                                    onPressed: () => context.push('/admin'),
+                                    icon: const Icon(Icons.admin_panel_settings_outlined),
+                                    tooltip: 'Admin Dashboard',
+                                  ),
+                                Consumer(
+                                  builder: (context, ref, _) {
+                                    final unreadCount = ref.watch(unreadNotificationsCountProvider);
+                                    
+                                    return Stack(
+                                      children: [
+                                        IconButton(
+                                          onPressed: () => context.push('/notifications'),
+                                          icon: const Icon(Icons.notifications_none_rounded),
+                                        ),
+                                        if (unreadCount > 0)
+                                          Positioned(
+                                            right: 8,
+                                            top: 8,
+                                            child: Container(
+                                              padding: const EdgeInsets.all(4),
+                                              decoration: const BoxDecoration(
+                                                color: Colors.redAccent,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Text(
+                                                unreadCount > 9 ? '9+' : unreadCount.toString(),
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                // Theme toggle
+                                IconButton(
+                                  onPressed: () =>
+                                      ref.read(themeModeProvider.notifier).toggle(),
+                                  icon: Icon(
+                                    isDark
+                                        ? Icons.light_mode_rounded
+                                        : Icons.dark_mode_rounded,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -123,83 +170,6 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-      // Admin FAB to create post
-      floatingActionButton: isAdmin
-          ? FloatingActionButton.extended(
-              onPressed: () => _showCreatePostSheet(context, ref, isDark),
-              backgroundColor:
-                  isDark ? AppColors.accentDark : AppColors.accent,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.edit_rounded),
-              label: const Text('Post'),
-            )
-          : null,
-    );
-  }
-
-  void _showCreatePostSheet(
-      BuildContext context, WidgetRef ref, bool isDark) {
-    final contentCtrl = TextEditingController();
-    final user = ref.read(currentUserProvider).value;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40, height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade400,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text('New Announcement',
-                style: Theme.of(ctx).textTheme.headlineSmall),
-            const SizedBox(height: 16),
-            TextField(
-              controller: contentCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Content',
-                hintText: 'Share an update with the community...',
-                prefixIcon: Icon(Icons.campaign_rounded),
-                alignLabelWithHint: true,
-              ),
-              maxLines: 5,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () async {
-                final content = contentCtrl.text.trim();
-                if (content.isEmpty || user == null) return;
-
-                await ref.read(homeRepositoryProvider).createPost(
-                      authorId: user.uid,
-                      authorName: user.displayName ?? 'Admin',
-                      authorPhotoUrl: user.photoUrl,
-                      content: content,
-                    );
-
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Publish'),
-            ),
-          ],
-        ),
       ),
     );
   }

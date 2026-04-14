@@ -37,6 +37,8 @@ class ProfileScreen extends ConsumerWidget {
                 onSelected: (v) {
                   if (v == 'edit') {
                     _showEditProfileSheet(context, ref, isDark);
+                  } else if (v == 'skills') {
+                    _showManageSkillsSheet(context, ref, isDark, uid ?? '');
                   } else if (v == 'signout') {
                     ref.read(authNotifierProvider.notifier).signOut();
                   }
@@ -49,6 +51,16 @@ class ProfileScreen extends ConsumerWidget {
                         Icon(Icons.edit_rounded, size: 18),
                         SizedBox(width: 8),
                         Text('Edit Profile'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'skills',
+                    child: Row(
+                      children: [
+                        Icon(Icons.psychology_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Manage Skills'),
                       ],
                     ),
                   ),
@@ -146,6 +158,18 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                 ],
 
+                // Active Quests
+                if (user?.activeQuests != null && user!.activeQuests!.isNotEmpty) ...[
+                  _InfoCard(
+                    title: 'Active Quests',
+                    content: user.activeQuests!.join('\n• '),
+                    prefix: '• ',
+                    isDark: isDark,
+                    theme: theme,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
                 // Details grid
                 _DetailGrid(user: user, isDark: isDark, theme: theme),
                 const SizedBox(height: 16),
@@ -170,6 +194,10 @@ class ProfileScreen extends ConsumerWidget {
     final bioCtrl = TextEditingController(text: user.bio ?? '');
     final collegeCtrl = TextEditingController(text: user.college ?? '');
     final githubCtrl = TextEditingController(text: user.github ?? '');
+    final expCtrl = TextEditingController(text: user.experience ?? '');
+    final availCtrl = TextEditingController(text: user.availability ?? '');
+    final commitCtrl = TextEditingController(text: user.commitment ?? '');
+    final questsCtrl = TextEditingController(text: (user.activeQuests ?? []).join(', '));
 
     showModalBottomSheet(
       context: context,
@@ -232,6 +260,38 @@ class ProfileScreen extends ConsumerWidget {
                   prefixIcon: Icon(Icons.code_rounded),
                 ),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: expCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Experience (e.g. Beginner, Expert)',
+                  prefixIcon: Icon(Icons.trending_up_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: availCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Availability (e.g. Weekends)',
+                  prefixIcon: Icon(Icons.schedule_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: commitCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Commitment (e.g. High, Low)',
+                  prefixIcon: Icon(Icons.local_fire_department_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: questsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Active Quests (comma separated)',
+                  prefixIcon: Icon(Icons.flag_rounded),
+                ),
+              ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: () async {
@@ -241,6 +301,12 @@ class ProfileScreen extends ConsumerWidget {
                         bio: bioCtrl.text.trim(),
                         college: collegeCtrl.text.trim(),
                         github: githubCtrl.text.trim(),
+                        experience: expCtrl.text.trim(),
+                        availability: availCtrl.text.trim(),
+                        commitment: commitCtrl.text.trim(),
+                        activeQuests: questsCtrl.text.trim().isEmpty 
+                            ? [] 
+                            : questsCtrl.text.split(',').map((e) => e.trim()).toList(),
                       );
                   // Refresh user data
                   ref.invalidate(currentUserProvider);
@@ -250,6 +316,26 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+  void _showManageSkillsSheet(BuildContext context, WidgetRef ref, bool isDark, String uid) {
+    if (uid.isEmpty) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: FractionallySizedBox(
+          heightFactor: 0.8,
+          child: _ManageSkillsSheet(uid: uid, isDark: isDark),
         ),
       ),
     );
@@ -584,12 +670,14 @@ class _InfoCard extends StatelessWidget {
     required this.content,
     required this.isDark,
     required this.theme,
+    this.prefix,
   });
 
   final String title;
   final String content;
   final bool isDark;
   final ThemeData theme;
+  final String? prefix;
 
   @override
   Widget build(BuildContext context) {
@@ -608,7 +696,7 @@ class _InfoCard extends StatelessWidget {
         children: [
           Text(title, style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
-          Text(content, style: theme.textTheme.bodyMedium),
+          Text(prefix != null ? '$prefix$content' : content, style: theme.textTheme.bodyMedium),
         ],
       ),
     );
@@ -687,4 +775,168 @@ class _DetailItem {
   final IconData icon;
   final String label;
   final String value;
+}
+
+class _ManageSkillsSheet extends ConsumerStatefulWidget {
+  const _ManageSkillsSheet({required this.uid, required this.isDark});
+  final String uid;
+  final bool isDark;
+
+  @override
+  ConsumerState<_ManageSkillsSheet> createState() => _ManageSkillsSheetState();
+}
+
+class _ManageSkillsSheetState extends ConsumerState<_ManageSkillsSheet> {
+  final skillCtrl = TextEditingController();
+  final categoryCtrl = TextEditingController(text: 'frontend');
+  double rating = 3;
+  bool isSaving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final skillsAsync = ref.watch(userSkillsProvider(widget.uid));
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            width: 40, height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade400,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text('Manage Skills', style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 16),
+        
+        // Add Skill Form
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: widget.isDark ? AppColors.darkCard : AppColors.lightCard,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: widget.isDark ? AppColors.darkDivider : AppColors.lightDivider,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Add New Skill', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: skillCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Skill Name (e.g. Flutter)',
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: categoryCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Category',
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('Rating (${rating.toInt()}/5):', style: theme.textTheme.bodyMedium),
+                  Expanded(
+                    child: Slider(
+                      value: rating,
+                      min: 1,
+                      max: 5,
+                      divisions: 4,
+                      activeColor: AppColors.accent,
+                      onChanged: (v) => setState(() => rating = v),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: isSaving ? null : () async {
+                  if (skillCtrl.text.trim().isEmpty) return;
+                  setState(() => isSaving = true);
+                  
+                  try {
+                    await ref.read(profileRepositoryProvider).addUserSkill(
+                      UserSkill(
+                        id: '', // Will be generated
+                        userId: widget.uid,
+                        skill: skillCtrl.text.trim(),
+                        rating: rating.toInt(),
+                        category: categoryCtrl.text.trim().toLowerCase(),
+                      ),
+                    );
+                    skillCtrl.clear();
+                    // Refetch
+                    ref.invalidate(userSkillsProvider(widget.uid));
+                  } finally {
+                    if (mounted) {
+                      setState(() => isSaving = false);
+                    }
+                  }
+                },
+                child: isSaving 
+                    ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2)) 
+                    : const Text('Add Skill'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Your Skills', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        
+        // Error or Data list
+        Expanded(
+          child: skillsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text('Error: $e')),
+            data: (skills) {
+              if (skills.isEmpty) {
+                return const Center(child: Text('No skills found.'));
+              }
+              return ListView.separated(
+                itemCount: skills.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final skill = skills[index];
+                  return ListTile(
+                    tileColor: widget.isDark ? AppColors.darkCard : AppColors.lightCard,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    title: Text(skill.skill),
+                    subtitle: Text('${skill.category.toUpperCase()} • ${skill.rating}/5 Rating'),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                      onPressed: () async {
+                        await ref.read(profileRepositoryProvider).deleteUserSkill(skill.id);
+                        ref.invalidate(userSkillsProvider(widget.uid));
+                      },
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
 }

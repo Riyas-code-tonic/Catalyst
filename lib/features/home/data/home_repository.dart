@@ -18,8 +18,14 @@ class HomeRepository {
     return _postsRef
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) =>
-            snap.docs.map((doc) => Post.fromJson(doc.data())).toList());
+        .map((snap) => snap.docs.map((doc) {
+              try {
+                return Post.fromJson(doc.data()..['id'] = doc.id);
+              } catch (e) {
+                print('Skipping corrupt post: $e');
+                return null;
+              }
+            }).whereType<Post>().toList());
   }
 
   /// Create a new post (admin-only logic enforced at UI layer).
@@ -27,8 +33,14 @@ class HomeRepository {
     required String authorId,
     required String authorName,
     String? authorPhotoUrl,
+    String? title,
     required String content,
-    String? imageUrl,
+    String? type,
+    String? bannerUrl,
+    String? registrationLink,
+    DateTime? deadline,
+    String? location,
+    List<String> tags = const [],
   }) async {
     final id = const Uuid().v4();
     final post = Post(
@@ -36,8 +48,14 @@ class HomeRepository {
       authorId: authorId,
       authorName: authorName,
       authorPhotoUrl: authorPhotoUrl,
+      title: title,
       content: content,
-      imageUrl: imageUrl,
+      type: type,
+      bannerUrl: bannerUrl,
+      registrationLink: registrationLink,
+      deadline: deadline,
+      location: location,
+      tags: tags,
       createdAt: DateTime.now(),
     );
     await _postsRef.doc(id).set(post.toJson());

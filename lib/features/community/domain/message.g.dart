@@ -12,9 +12,7 @@ _Message _$MessageFromJson(Map<String, dynamic> json) => _Message(
   senderId: json['senderId'] as String,
   text: json['text'] as String,
   type: json['type'] as String? ?? 'text',
-  sentAt: json['sentAt'] == null
-      ? null
-      : DateTime.parse(json['sentAt'] as String),
+  sentAt: const TimestampConverter().fromJson(json['sentAt']),
 );
 
 Map<String, dynamic> _$MessageToJson(_Message instance) => <String, dynamic>{
@@ -23,5 +21,5 @@ Map<String, dynamic> _$MessageToJson(_Message instance) => <String, dynamic>{
   'senderId': instance.senderId,
   'text': instance.text,
   'type': instance.type,
-  'sentAt': instance.sentAt?.toIso8601String(),
+  'sentAt': const TimestampConverter().toJson(instance.sentAt),
 };

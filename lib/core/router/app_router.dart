@@ -11,6 +11,9 @@ import '../../features/community/presentation/screens/community_screen.dart';
 import '../../features/community/presentation/screens/team_dashboard_screen.dart';
 import '../../features/arena/presentation/screens/arena_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
+import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
+import '../../features/community/presentation/screens/global_chat_screen.dart';
 import '../../core/providers/firebase_providers.dart';
 import '../widgets/app_shell.dart';
 import 'route_names.dart';
@@ -126,6 +129,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                       teamId: state.pathParameters['teamId']!,
                     ),
                   ),
+                  GoRoute(
+                    path: 'room/:roomId',
+                    builder: (_, state) => GlobalChatScreen(
+                      roomId: state.pathParameters['roomId']!,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -147,6 +156,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+
+      // Global nested routes outside bottom nav bar
+      GoRoute(
+        path: RouteNames.notifications,
+        builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.admin,
+        builder: (_, __) => const AdminDashboardScreen(),
       ),
     ],
   );

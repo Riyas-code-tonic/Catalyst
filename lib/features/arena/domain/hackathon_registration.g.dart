@@ -13,9 +13,7 @@ _HackathonRegistration _$HackathonRegistrationFromJson(
   hackathonId: json['hackathonId'] as String,
   teamId: json['teamId'] as String,
   userId: json['userId'] as String,
-  registeredAt: json['registeredAt'] == null
-      ? null
-      : DateTime.parse(json['registeredAt'] as String),
+  registeredAt: const TimestampConverter().fromJson(json['registeredAt']),
 );
 
 Map<String, dynamic> _$HackathonRegistrationToJson(
@@ -25,5 +23,5 @@ Map<String, dynamic> _$HackathonRegistrationToJson(
   'hackathonId': instance.hackathonId,
   'teamId': instance.teamId,
   'userId': instance.userId,
-  'registeredAt': instance.registeredAt?.toIso8601String(),
+  'registeredAt': const TimestampConverter().toJson(instance.registeredAt),
 };

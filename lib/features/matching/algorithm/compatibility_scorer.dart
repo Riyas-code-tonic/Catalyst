@@ -1,12 +1,4 @@
-/// Scores compatibility between a candidate and a team based on
-/// non-skill factors: time availability, commitment level, and experience.
-///
-/// Uses a predefined compatibility matrix that encodes which
-/// combinations work well together (e.g., "Full-time" + "Evenings"
-/// are only partially compatible because they can't always sync up).
 class CompatibilityScorer {
-  // ── Time compatibility matrix ──────────────────────────────────
-  // Row = team's dominant availability, Column = candidate
   static const _timeMatrix = {
     'Weekends only': {
       'Weekends only': 1.0,
@@ -34,7 +26,6 @@ class CompatibilityScorer {
     },
   };
 
-  // ── Commitment compatibility matrix ────────────────────────────
   static const _commitmentMatrix = {
     'Low': {
       'Low': 1.0,
@@ -53,8 +44,6 @@ class CompatibilityScorer {
     },
   };
 
-  // ── Experience compatibility matrix ────────────────────────────
-  // Diverse experience can be a good thing, so scores are less punishing.
   static const _experienceMatrix = {
     'Beginner': {
       'Beginner': 0.8,
@@ -73,12 +62,6 @@ class CompatibilityScorer {
     },
   };
 
-  /// Score compatibility between a team profile and a candidate.
-  ///
-  /// [teamAvailability], [teamCommitment], [teamExperience] are the
-  /// dominant (most common) values across existing team members.
-  ///
-  /// Returns a [CompatibilityResult] with per-dimension scores.
   static CompatibilityResult score({
     required String teamAvailability,
     required String teamCommitment,
@@ -125,7 +108,6 @@ class CompatibilityScorer {
   }
 }
 
-/// Per-dimension compatibility scores.
 class CompatibilityResult {
   const CompatibilityResult({
     required this.timeScore,
@@ -139,7 +121,6 @@ class CompatibilityResult {
   final double experienceScore;
   final String explanation;
 
-  /// Weighted combination used by the recommendation engine.
   double get combined =>
       timeScore * 0.5 + commitmentScore * 0.35 + experienceScore * 0.15;
 }
