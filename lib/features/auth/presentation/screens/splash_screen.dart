@@ -222,7 +222,7 @@ class _BoldCorePainter extends CustomPainter {
             final flowProgress = (pulse - distanceProgress) / 0.3;
             final flowPos = Offset.lerp(p1, p2, flowProgress)!;
             final flowPaint = Paint()
-              ..color = filamentBaseColor.withOpacity(0.8)
+              ..color = filamentBaseColor.withValues(alpha: 0.8)
               ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
             canvas.drawCircle(flowPos, 4 * scales[i], flowPaint);
           }

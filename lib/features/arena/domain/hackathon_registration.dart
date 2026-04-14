@@ -4,7 +4,7 @@ part 'hackathon_registration.freezed.dart';
 part 'hackathon_registration.g.dart';
 
 @freezed
-class HackathonRegistration with _$HackathonRegistration {
+abstract class HackathonRegistration with _$HackathonRegistration {
   const factory HackathonRegistration({
     required String id,
     required String hackathonId,

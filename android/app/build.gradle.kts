@@ -41,19 +41,6 @@ android {
         }
     }
 
-    buildscript {
-    dependencies {
-        classpath 'com.google.gms:google-services:4.4.2'  // should be auto-added
-    }
-
-    compileSdkVersion 34          // must be 33+
-    defaultConfig {
-        minSdkVersion 21          // Firebase requires 21+
-        targetSdkVersion 34
-    }
-
-    apply plugin: 'com.google.gms.google-services'  // should be auto-added
-}
 }
 
 flutter {

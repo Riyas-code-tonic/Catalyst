@@ -1,10 +1,10 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'quest_progress.freezed.dart';
-part 'quest_progress.g.dart';
+part 'quests_progress.freezed.dart';
+part 'quests_progress.g.dart';
 
 @freezed
-class QuestProgress with _$QuestProgress {
+abstract class QuestProgress with _$QuestProgress {
   const factory QuestProgress({
     required String id,
     required String userId,

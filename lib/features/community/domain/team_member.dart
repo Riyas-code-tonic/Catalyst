@@ -4,7 +4,7 @@ part 'team_member.freezed.dart';
 part 'team_member.g.dart';
 
 @freezed
-class TeamMember with _$TeamMember {
+abstract class TeamMember with _$TeamMember {
   const factory TeamMember({
     required String id,
     required String teamId,

@@ -15,7 +15,7 @@ final currentUserProvider = FutureProvider<AppUser?>((ref) async {
           .fetchCurrentUser(firebaseUser.uid);
     },
     loading: () => null,
-    error: (_, __) => null,
+    error: (e, st) => null,
   );
 });
 

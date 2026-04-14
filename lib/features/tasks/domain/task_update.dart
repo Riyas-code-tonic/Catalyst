@@ -4,7 +4,7 @@ part 'task_update.freezed.dart';
 part 'task_update.g.dart';
 
 @freezed
-class TaskUpdate with _$TaskUpdate {
+abstract class TaskUpdate with _$TaskUpdate {
   const factory TaskUpdate({
     required String id,
     required String taskId,

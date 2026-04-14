@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -13,21 +14,30 @@ class AuthRepository {
   final FirebaseFirestore _firestore;
 
   Future<void> signInWithGoogle() async {
-    final googleUser = await GoogleSignIn().signIn();
-    if (googleUser == null) return; // user cancelled
+    if (kIsWeb) {
+      // Web: use Firebase Auth popup flow directly
+      final provider = GoogleAuthProvider();
+      await _auth.signInWithPopup(provider);
+      await _createUserDocIfAbsent(_auth.currentUser!);
+    } else {
+      // Mobile: use google_sign_in package
+      final googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) return; // user cancelled
 
-    final googleAuth = await googleUser.authentication;
-    final credential = GoogleAuthProvider.credential(
-      accessToken: googleAuth.accessToken,
-      idToken: googleAuth.idToken,
-    );
+      final googleAuth = await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
 
-    final userCredential = await _auth.signInWithCredential(credential);
-    await _createUserDocIfAbsent(userCredential.user!);
+      final userCredential = await _auth.signInWithCredential(credential);
+      await _createUserDocIfAbsent(userCredential.user!);
+    }
   }
 
   Future<void> signInWithEmail(String email, String password) async {
-    await _auth.signInWithEmailAndPassword(email: email, password: password);
+    final credential = await _auth.signInWithEmailAndPassword(email: email, password: password);
+    await _createUserDocIfAbsent(credential.user!);
   }
 
   Future<void> signUpWithEmail(String email, String password, String name) async {
@@ -40,7 +50,7 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
-    await GoogleSignIn().signOut();
+    if (!kIsWeb) await GoogleSignIn().signOut();
     await _auth.signOut();
   }
 
@@ -65,6 +75,11 @@ class AuthRepository {
     final doc = await _firestore.collection('users').doc(uid).get();
     if (!doc.exists) return null;
     return AppUser.fromJson(doc.data()!);
+  }
+
+  Future<List<AppUser>> fetchAllUsers() async {
+    final snapshot = await _firestore.collection('users').get();
+    return snapshot.docs.map((doc) => AppUser.fromJson(doc.data())).toList();
   }
 }
 

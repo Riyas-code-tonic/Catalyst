@@ -7,46 +7,67 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/community/presentation/screens/community_screen.dart';
+import '../../features/community/presentation/screens/team_dashboard_screen.dart';
+import '../../features/arena/presentation/screens/arena_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../core/providers/firebase_providers.dart';
+import '../widgets/app_shell.dart';
 import 'route_names.dart';
 import 'splash_provider.dart';
 
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
+    navigatorKey: _rootNavigatorKey,
     initialLocation: RouteNames.splash,
     refreshListenable: _RouterNotifier(ref),
     redirect: (context, state) {
       final splashDone = ref.read(splashDoneProvider);
       final currentLocation = state.matchedLocation;
 
-      // Always wait for splash animation to finish first
+      // Hold on splash until animation finishes
       if (!splashDone) {
-        return currentLocation == RouteNames.splash ? null : RouteNames.splash;
+        return currentLocation == RouteNames.splash
+            ? null
+            : RouteNames.splash;
       }
 
       final authState = ref.read(authStateProvider);
 
-      // Auth still loading → stay on splash
+      // Auth stream still loading
       if (authState.isLoading) {
-        return currentLocation == RouteNames.splash ? null : RouteNames.splash;
+        return currentLocation == RouteNames.splash
+            ? null
+            : RouteNames.splash;
       }
 
       final firebaseUser = authState.value;
       final isLoggedIn = firebaseUser != null;
-      final isOnSplash = currentLocation == RouteNames.splash;
       final isOnLogin = currentLocation == RouteNames.login;
 
       // Not logged in → go to login
       if (!isLoggedIn) {
-        return (isOnLogin || isOnSplash) ? null : RouteNames.login;
+        return isOnLogin ? null : RouteNames.login;
       }
 
       // Logged in → check Firestore profile
-      final appUser = ref.read(currentUserProvider).value;
+      final currentUserAsync = ref.read(currentUserProvider);
 
-      // Firestore still loading → stay on splash
+      // Firestore still loading
+      if (currentUserAsync.isLoading) {
+        // Stay wherever you are, don't redirect — avoid loop
+        return null;
+      }
+
+      final appUser = currentUserAsync.value;
+
+      // User doc doesn't exist yet (just signed up) or error
       if (appUser == null) {
-        return isOnSplash ? null : RouteNames.splash;
+        return currentLocation == RouteNames.onboarding
+            ? null
+            : RouteNames.onboarding;
       }
 
       // New user → onboarding
@@ -56,12 +77,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             : RouteNames.onboarding;
       }
 
-      // Fully onboarded → home
-      if (isOnSplash || isOnLogin) return RouteNames.home;
+      // Fully onboarded → don't sit on splash or login or onboarding
+      if (currentLocation == RouteNames.splash ||
+          isOnLogin ||
+          currentLocation == RouteNames.onboarding) {
+        return RouteNames.home;
+      }
 
       return null;
     },
     routes: [
+      // === Pre-auth routes ===
       GoRoute(
         path: RouteNames.splash,
         builder: (_, __) => const SplashScreen(),
@@ -74,9 +100,53 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RouteNames.onboarding,
         builder: (_, __) => const OnboardingScreen(),
       ),
-      GoRoute(
-        path: RouteNames.home,
-        builder: (_, __) => const HomeScreen(),
+
+      // === Main app shell with tabs ===
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.home,
+                builder: (_, __) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.community,
+                builder: (_, __) => const CommunityScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'team/:teamId',
+                    builder: (_, state) => TeamDashboardScreen(
+                      teamId: state.pathParameters['teamId']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.arena,
+                builder: (_, __) => const ArenaScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.profile,
+                builder: (_, __) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );
