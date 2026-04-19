@@ -49,7 +49,7 @@ class HomeScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Hello${user?.displayName != null ? ", ${user!.displayName}" : ""} 👋',
+                                  'Hello${user?.displayName != null ? ", ${user!.displayName}" : ""}',
                                   style: theme.textTheme.headlineMedium,
                                 ),
                                 const SizedBox(height: 4),
