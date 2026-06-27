@@ -12,6 +12,10 @@ import '../../../community/presentation/providers/community_providers.dart';
 import '../../../community/presentation/screens/team_dashboard_screen.dart';
 import '../../../community/domain/team.dart';
 import '../../../matching/algorithm/recommendation_engine.dart';
+import '../../../follow/presentation/providers/follow_providers.dart';
+import '../../../follow/presentation/widgets/follow_button.dart';
+import '../../../follow/presentation/screens/followers_following_screen.dart';
+import '../../../follow/presentation/screens/follow_requests_screen.dart';
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -47,6 +51,10 @@ class ProfileScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
+                    // Social Stats (followers / following)
+                    _SocialStatsRow(uid: uid, isDark: isDark, theme: theme, isMe: isMe, user: user),
+                    const SizedBox(height: 24),
+
                     // 6. Synergy Score (Only if team context provided)
                     if (teamForSynergy != null) ...[
                       _SynergyScoreSection(user: user, team: teamForSynergy!, isDark: isDark, theme: theme),
@@ -226,7 +234,19 @@ class _SliverProfileHeader extends StatelessWidget {
           ],
         ),
       ),
-      actions: isMe ? [ _ProfileOptionsMenu(isDark: isDark, user: user) ] : null,
+      actions: isMe
+          ? [ _ProfileOptionsMenu(isDark: isDark, user: user) ]
+          : [
+              // Follow button for other users' profiles
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FollowButton(
+                  targetUid: user.uid,
+                  targetName: user.displayName ?? 'User',
+                  targetPhotoUrl: user.photoUrl,
+                ),
+              ),
+            ],
     );
   }
 }
@@ -670,6 +690,167 @@ class _HeadedTitle extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [Icon(icon, size: 18, color: AppColors.accent), const SizedBox(width: 8), Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17))]);
 }
 
+
+// ── Social Stats Row ─────────────────────────────────────────────
+
+class _SocialStatsRow extends ConsumerWidget {
+  const _SocialStatsRow({
+    required this.uid,
+    required this.isDark,
+    required this.theme,
+    required this.isMe,
+    required this.user,
+  });
+
+  final String uid;
+  final bool isDark;
+  final ThemeData theme;
+  final bool isMe;
+  final AppUser user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final countsAsync = ref.watch(socialCountsProvider(uid));
+    final pendingCount = isMe ? ref.watch(incomingRequestsCountProvider) : 0;
+
+    return countsAsync.when(
+      data: (counts) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.lightCard,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+              color: isDark ? AppColors.darkDivider : AppColors.lightDivider),
+        ),
+        child: Row(
+          children: [
+            // Followers count
+            Expanded(
+              child: _SocialStatTile(
+                label: 'Followers',
+                count: counts.followersCount,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => FollowersFollowingScreen(
+                      ownerUid: uid,
+                      ownerName: user.displayName ?? 'User',
+                      showFollowers: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Divider
+            Container(width: 1, height: 32,
+                color: isDark ? AppColors.darkDivider : AppColors.lightDivider),
+            // Following count
+            Expanded(
+              child: _SocialStatTile(
+                label: 'Following',
+                count: counts.followingCount,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => FollowersFollowingScreen(
+                      ownerUid: uid,
+                      ownerName: user.displayName ?? 'User',
+                      showFollowers: false,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Follow Requests entry (own profile only)
+            if (isMe) ...[ 
+              Container(width: 1, height: 32,
+                  color: isDark ? AppColors.darkDivider : AppColors.lightDivider),
+              Expanded(
+                child: InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const FollowRequestsScreen()),
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Stack(
+                          alignment: Alignment.topRight,
+                          children: [
+                            const Icon(Icons.person_add_rounded,
+                                color: AppColors.accent, size: 22),
+                            if (pendingCount > 0)
+                              Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle),
+                                child: Text('$pendingCount',
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 8,
+                                        fontWeight: FontWeight.bold)),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        const Text('Requests',
+                            style:
+                                TextStyle(fontSize: 11, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      loading: () => const SizedBox(height: 56),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+}
+
+class _SocialStatTile extends StatelessWidget {
+  const _SocialStatTile({
+    required this.label,
+    required this.count,
+    required this.onTap,
+  });
+  final String label;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$count',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.accent,
+                ),
+              ),
+              Text(label,
+                  style:
+                      const TextStyle(fontSize: 11, color: Colors.grey)),
+            ],
+          ),
+        ),
+      );
+}
 
 
 class _ProfileOptionsMenu extends ConsumerWidget {

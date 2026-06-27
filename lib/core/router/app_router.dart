@@ -14,6 +14,8 @@ import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/community/presentation/screens/global_chat_screen.dart';
+import '../../features/follow/presentation/screens/follow_requests_screen.dart';
+import '../../features/follow/presentation/screens/followers_following_screen.dart';
 import '../../core/providers/firebase_providers.dart';
 import '../widgets/app_shell.dart';
 import 'route_names.dart';
@@ -167,6 +169,33 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.admin,
         builder: (_, __) => const AdminDashboardScreen(),
+      ),
+      // ── Follow System Routes ──
+      GoRoute(
+        path: RouteNames.userProfile,
+        builder: (_, state) => ProfileScreen(
+          userId: state.pathParameters['userId'],
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.followRequests,
+        builder: (_, __) => const FollowRequestsScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.followers,
+        builder: (_, state) => FollowersFollowingScreen(
+          ownerUid: state.pathParameters['uid']!,
+          ownerName: state.uri.queryParameters['name'] ?? 'User',
+          showFollowers: true,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.following,
+        builder: (_, state) => FollowersFollowingScreen(
+          ownerUid: state.pathParameters['uid']!,
+          ownerName: state.uri.queryParameters['name'] ?? 'User',
+          showFollowers: false,
+        ),
       ),
     ],
   );

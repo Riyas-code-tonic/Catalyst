@@ -17,4 +17,10 @@ class RouteNames {
   static const hackathonDetail = '/arena/hackathon/:hackathonId';
   static const notifications = '/notifications';
   static const admin       = '/admin';
+
+  // Follow system
+  static const userProfile    = '/user/:userId';
+  static const followRequests = '/follow-requests';
+  static const followers      = '/followers/:uid';
+  static const following      = '/following/:uid';
 }

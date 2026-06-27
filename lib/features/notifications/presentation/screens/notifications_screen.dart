@@ -9,6 +9,8 @@ import '../../data/notification_repository.dart';
 import '../providers/notification_providers.dart';
 import '../../domain/notification_model.dart';
 import '../../../community/data/team_repository.dart';
+import '../../../follow/presentation/screens/follow_requests_screen.dart';
+import '../../../profile/presentation/screens/profile_screen.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -107,6 +109,10 @@ class _NotificationTile extends ConsumerWidget {
           return Icons.timer_rounded;
         case 'match_found':
           return Icons.handshake_rounded;
+        case 'follow_request':
+          return Icons.person_add_rounded;
+        case 'follow_accepted':
+          return Icons.how_to_reg_rounded;
         case 'system':
         default:
           return Icons.info_rounded;
@@ -126,7 +132,25 @@ class _NotificationTile extends ConsumerWidget {
           ref.read(notificationRepositoryProvider).markAsRead(notification.id);
         }
         
-        if (notification.type == 'team_invite' || notification.type == 'join_request') {
+        if (notification.type == 'follow_request') {
+          // Navigate to the Follow Requests screen.
+          if (context.mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FollowRequestsScreen()),
+            );
+          }
+        } else if (notification.type == 'follow_accepted') {
+          // Navigate to the profile of the user who accepted.
+          if (notification.refId != null && notification.refId!.isNotEmpty && context.mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ProfileScreen(userId: notification.refId!),
+              ),
+            );
+          }
+        } else if (notification.type == 'team_invite' || notification.type == 'join_request') {
           if (notification.refId != null && notification.refId!.contains(':')) {
             final parts = notification.refId!.split(':');
             final targetUserId = parts[0];
@@ -205,7 +229,7 @@ class _NotificationTile extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${notification.body}${!notification.isRead && (notification.type == 'team_invite' || notification.type == 'join_request') ? '\n\nTap to accept.' : ''}',
+                    '${notification.body}${_getTapHint(notification)}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: notification.isRead
                           ? (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary)
@@ -219,6 +243,21 @@ class _NotificationTile extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  String _getTapHint(NotificationModel n) {
+    if (n.isRead) return '';
+    switch (n.type) {
+      case 'follow_request':
+        return '\n\nTap to view requests.';
+      case 'follow_accepted':
+        return '\n\nTap to view profile.';
+      case 'team_invite':
+      case 'join_request':
+        return '\n\nTap to accept.';
+      default:
+        return '';
+    }
   }
 
   String _formatDate(DateTime dt) {

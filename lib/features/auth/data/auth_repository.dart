@@ -104,8 +104,14 @@ class AuthRepository {
     return AppUser.fromJson(doc.data()!);
   }
 
+  /// Fetches all regular (non-admin) users.
+  /// Admin accounts are filtered at the query level so they never appear
+  /// in team suggestions, member lists, or any user-facing feature.
   Future<List<AppUser>> fetchAllUsers() async {
-    final snapshot = await _firestore.collection('users').get();
+    final snapshot = await _firestore
+        .collection('users')
+        .where('isAdmin', isNotEqualTo: true)
+        .get();
     return snapshot.docs.map((doc) => AppUser.fromJson(doc.data())).toList();
   }
 }

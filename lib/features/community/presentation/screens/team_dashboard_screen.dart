@@ -12,6 +12,7 @@ import 'package:catalyst/features/community/domain/team_member.dart';
 import 'package:catalyst/features/community/presentation/providers/community_providers.dart';
 import 'package:catalyst/features/community/presentation/widgets/chat_bubble.dart';
 import 'package:catalyst/features/profile/data/profile_repository.dart';
+import 'package:catalyst/features/profile/presentation/screens/profile_screen.dart';
 import 'package:catalyst/features/auth/domain/app_user.dart';
 
 import 'package:catalyst/features/tasks/data/task_repository.dart';
@@ -26,6 +27,7 @@ import 'package:catalyst/features/auth/presentation/providers/auth_provider.dart
 import 'package:catalyst/features/notifications/data/notification_repository.dart';
 import 'package:catalyst/features/community/presentation/screens/edit_team_screen.dart';
 import 'package:catalyst/features/community/presentation/screens/direct_chat_screen.dart';
+import 'package:catalyst/features/follow/presentation/widgets/follow_button.dart';
 
 class TeamDashboardScreen extends ConsumerWidget {
   const TeamDashboardScreen({super.key, required this.teamId});
@@ -419,6 +421,8 @@ class _MemberRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileProvider(member.userId));
     final isLeader = member.userId == team.leaderId;
+    final currentUid = ref.watch(authStateProvider).value?.uid;
+    final isMe = member.userId == currentUid;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -430,32 +434,76 @@ class _MemberRow extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            userAsync.maybeWhen(
-              data: (u) => CircleAvatar(
-                backgroundImage: u?.photoUrl != null ? NetworkImage(u!.photoUrl!) : null,
-                child: u?.photoUrl == null ? const Icon(Icons.person) : null,
-              ),
-              orElse: () => const CircleAvatar(child: CircularProgressIndicator()),
-            ),
-            const SizedBox(width: 12),
+            // ── Tappable avatar + name → opens ProfileScreen ──
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  userAsync.maybeWhen(
-                    data: (u) => Text(u?.displayName ?? 'Anonymous', style: theme.textTheme.titleSmall),
-                    orElse: () => const Text('Loading...'),
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ProfileScreen(
+                        userId: isMe ? null : member.userId,
+                        teamForSynergy: isMe ? null : team,
+                      ),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      userAsync.maybeWhen(
+                        data: (u) => CircleAvatar(
+                          backgroundImage: u?.photoUrl != null ? NetworkImage(u!.photoUrl!) : null,
+                          child: u?.photoUrl == null ? const Icon(Icons.person) : null,
+                        ),
+                        orElse: () => const CircleAvatar(child: CircularProgressIndicator()),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          userAsync.maybeWhen(
+                            data: (u) => Text(
+                              u?.displayName ?? 'Anonymous',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            orElse: () => const Text('Loading...'),
+                          ),
+                          Text(isLeader ? 'Leader' : member.role, style: theme.textTheme.bodySmall),
+                        ],
+                      ),
+                    ],
                   ),
-                  Text(isLeader ? 'Leader' : member.role, style: theme.textTheme.bodySmall),
-                ],
+                ),
               ),
             ),
+
+            // ── Action buttons ──────────────────────────────────
             if (isLeader)
-              const Icon(Icons.verified_user_rounded, color: AppColors.accent, size: 20),
-            if (member.userId != ref.watch(authStateProvider).value?.uid)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Icon(Icons.verified_user_rounded, color: AppColors.accent, size: 20),
+              ),
+
+            // Follow button (only visible for other users, not self)
+            if (!isMe)
+              userAsync.maybeWhen(
+                data: (u) => u != null && !u.isAdmin
+                    ? FollowButton(
+                        targetUid: member.userId,
+                        targetName: u.displayName ?? member.userId,
+                        targetPhotoUrl: u.photoUrl,
+                      )
+                    : const SizedBox.shrink(),
+                orElse: () => const SizedBox.shrink(),
+              ),
+
+            // DM button (only for other users)
+            if (!isMe)
               IconButton(
                 onPressed: () async {
-                  final currentUid = ref.read(authStateProvider).value?.uid;
                   if (currentUid != null) {
                     final roomId = ref.read(messageRepositoryProvider).getDMRoomId(currentUid, member.userId);
                     final AppUser? otherUser = await ref.read(profileProvider(member.userId).future);
@@ -474,6 +522,8 @@ class _MemberRow extends ConsumerWidget {
                 },
                 icon: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.accent, size: 20),
               ),
+
+            // Remove button (leader only, not self)
             if (isCurrentUserLeader && !isLeader)
               IconButton(
                 onPressed: () async {
@@ -481,11 +531,11 @@ class _MemberRow extends ConsumerWidget {
                     context: context,
                     builder: (ctx) => AlertDialog(
                       title: const Text('Remove Member?'),
-                      content: Text('Are you sure you want to remove this member from the team?'),
+                      content: const Text('Are you sure you want to remove this member from the team?'),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
                         TextButton(
-                          onPressed: () => Navigator.pop(ctx, true), 
+                          onPressed: () => Navigator.pop(ctx, true),
                           style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
                           child: const Text('Remove'),
                         ),
@@ -495,7 +545,7 @@ class _MemberRow extends ConsumerWidget {
 
                   if (confirm == true) {
                     await ref.read(teamRepositoryProvider).leaveTeam(
-                      teamId: team.id, 
+                      teamId: team.id,
                       userId: member.userId,
                     );
                     ref.invalidate(teamMembersProvider(team.id));

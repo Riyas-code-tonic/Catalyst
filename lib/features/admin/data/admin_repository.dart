@@ -10,7 +10,12 @@ class AdminRepository {
   // ── Overview Statistics ──
 
   Future<int> getTotalUsers() async {
-    final snapshot = await _firestore.collection('users').count().get();
+    // Exclude the admin account itself from the user count
+    final snapshot = await _firestore
+        .collection('users')
+        .where('isAdmin', isNotEqualTo: true)
+        .count()
+        .get();
     return snapshot.count ?? 0;
   }
 

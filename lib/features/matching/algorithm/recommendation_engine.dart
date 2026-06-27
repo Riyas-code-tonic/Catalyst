@@ -35,6 +35,7 @@ class RecommendationEngine {
   }) {
     if (candidates.isEmpty) return [];
 
+    // ignore: unused_local_variable — scaffolding for future skill-coverage scoring
     final coverage = SkillGapMatcher.teamCoverage(teamMemberSkills);
 
     final teamAvailability = _mode(
@@ -47,6 +48,9 @@ class RecommendationEngine {
     final results = <Recommendation>[];
 
     for (final candidate in candidates) {
+      // Guard: skip admin accounts at the algorithm level (triple defence)
+      if (candidate.isAdmin) continue;
+
       final skills = candidateSkillsMap[candidate.uid] ?? [];
 
       // 1. Onboarding check — no skills or not onboarded = 0% score

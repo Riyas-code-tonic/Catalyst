@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/profile_repository.dart';
-import '../../../community/domain/team.dart';
 import '../../../community/presentation/providers/community_providers.dart';
 import '../../algorithm/recommendation_engine.dart';
 import '../../../auth/domain/app_user.dart';
@@ -35,7 +34,10 @@ final allCandidatesProvider = FutureProvider.family<List<Recommendation>, String
   final repository = ref.read(authRepositoryProvider);
   final allAppUsers = await repository.fetchAllUsers();
 
-  final candidates = allAppUsers.where((u) => !memberUids.contains(u.uid)).toList();
+  // Filter out: already-members AND admin accounts (defence-in-depth on top of query-level filter)
+  final candidates = allAppUsers
+      .where((u) => !memberUids.contains(u.uid) && !u.isAdmin)
+      .toList();
   final candidateSkillsMap = <String, List<UserSkill>>{};
 
   for (final candidate in candidates) {

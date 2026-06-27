@@ -11,12 +11,16 @@ class ProfileRepository {
   final FirebaseFirestore _firestore;
 
   /// Fetch a user profile by UID.
+  /// Returns null for admin accounts so they never surface in profile cards or member lists.
   Future<AppUser?> fetchUser(String uid) async {
     final doc = await _firestore.collection('users').doc(uid).get();
     if (!doc.exists) return null;
     final data = doc.data()!..['uid'] = doc.id;
     data['email'] ??= 'unknown@catalyst.com';
-    return AppUser.fromJson(data);
+    final user = AppUser.fromJson(data);
+    // Admin accounts must never be rendered in user-facing screens
+    if (user.isAdmin) return null;
+    return user;
   }
 
   /// Fetch all skills for a given user.

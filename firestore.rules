@@ -29,7 +29,6 @@ service cloud.firestore {
 
     // -- Helper for DMs --
     function isDMParticipant(chatId) {
-       // Using split and checking for the exactly matching UID is more robust than a generic regex
        return chatId.split('_').hasAny([request.auth.uid]);
     }
 
@@ -37,7 +36,23 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isLoggedIn();
       allow create: if isOwner(userId);
+
+      // Normal self-update.
       allow update: if isOwner(userId);
+
+      // Allow any logged-in user to update ONLY the social array fields
+      // on another user's document (e.g. followers, followersCount when
+      // someone follows you, or followRequestsReceived when a request arrives).
+      // The sender's own-doc fields are still handled by the normal isOwner rule.
+      allow update: if isLoggedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'followers', 'followersCount',
+            'following', 'followingCount',
+            'followRequestsReceived', 'followRequestsSent',
+            'sentRequestsTo'
+          ]);
+
       allow delete: if false;
     }
 
@@ -139,6 +154,22 @@ service cloud.firestore {
     match /posts/{postId} {
       allow read: if isLoggedIn();
       allow create, update, delete: if isAdmin();
+    }
+
+    // ── Follow Requests ───────────────────────────────────────
+    // Any logged-in user can create a request (sender).
+    // The receiver (toUid) or sender (fromUid) can delete it.
+    // Nobody can update a request doc (accept/reject just deletes it).
+    match /followRequests/{requestId} {
+      allow read: if isLoggedIn() &&
+        (resource.data.fromUid == request.auth.uid ||
+         resource.data.toUid   == request.auth.uid);
+      allow create: if isLoggedIn() &&
+        request.resource.data.fromUid == request.auth.uid;
+      allow delete: if isLoggedIn() &&
+        (resource.data.fromUid == request.auth.uid ||
+         resource.data.toUid   == request.auth.uid);
+      allow update: if false;
     }
   }
 }
